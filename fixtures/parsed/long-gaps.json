@@ -1,0 +1,51 @@
+{
+  "artist": "Nocturne demo",
+  "lines": [
+    {
+      "endMs": null,
+      "startMs": 500,
+      "text": "",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 12000,
+      "text": "First light breaks over quiet water",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 16500,
+      "text": "",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 31000,
+      "text": "♪",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 45000,
+      "text": "Second verse arrives after the long break",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 49200,
+      "text": "And drifts into the waking morning",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 55000,
+      "text": "♪ ♪",
+      "words": null
+    }
+  ],
+  "name": "long-gaps",
+  "plain": null,
+  "synced": true,
+  "title": "Long instrumental gaps"
+}

@@ -1,0 +1,17 @@
+[ti:Parser edge cases]
+[ar:Nocturne tests]
+[offset:+250]
+[length: 02:00]
+[by:fixture]
+[01:10.500]Out of order line comes first in the file
+[00:10.00][01:00.00]Chorus line with two timestamps
+[00:05.5]One decimal digit
+[00:07]No fraction at all
+[00:08:50]Colon as the fraction separator
+[00:10.00]Chorus line with two timestamps
+[00:20.00]Same moment, first singer
+[00:20.00]Same moment, second singer
+[00:25.00]   Padded with spaces
+[00:30.00]
+Not a lyric line (no timestamp)
+[Chorus]

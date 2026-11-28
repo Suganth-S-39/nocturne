@@ -1,0 +1,63 @@
+{
+  "artist": "Nocturne tests",
+  "lines": [
+    {
+      "endMs": null,
+      "startMs": 5250,
+      "text": "One decimal digit",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 6750,
+      "text": "No fraction at all",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 8250,
+      "text": "Colon as the fraction separator",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 9750,
+      "text": "Chorus line with two timestamps",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 19750,
+      "text": "Same moment, first singer\nSame moment, second singer",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 24750,
+      "text": "Padded with spaces",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 29750,
+      "text": "",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 59750,
+      "text": "Chorus line with two timestamps",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 70250,
+      "text": "Out of order line comes first in the file",
+      "words": null
+    }
+  ],
+  "name": "edge-cases",
+  "plain": null,
+  "synced": true,
+  "title": "Parser edge cases"
+}

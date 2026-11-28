@@ -1,0 +1,43 @@
+/* Global base styles: reset, font stacks and the always-dark app canvas. */
+
+:root {
+  color-scheme: dark;
+
+  /* Segoe UI Variable ships with Windows 11 only (and can't be bundled);
+     Windows 10 falls back to Segoe UI. */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-mono: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+  /* Appended to every lyric font so Indic and CJK lines render (PROMPT.md §7). */
+  --font-script-fallback:
+    "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei UI", "Microsoft YaHei";
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: #0f1628;
+  color: var(--chrome-text);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  /* Desktop-app feel: no text selection or I-beam over the chrome. */
+  user-select: none;
+  cursor: default;
+}
+
+button {
+  font: inherit;
+}

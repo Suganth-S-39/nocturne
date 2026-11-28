@@ -1,0 +1,114 @@
+{
+  "artist": "Nocturne demo",
+  "lines": [
+    {
+      "endMs": 7600,
+      "startMs": 5000,
+      "text": "Neon rivers run beneath the rain",
+      "words": [
+        {
+          "startMs": 5000,
+          "text": "Neon"
+        },
+        {
+          "startMs": 5400,
+          "text": "rivers"
+        },
+        {
+          "startMs": 5900,
+          "text": "run"
+        },
+        {
+          "startMs": 6200,
+          "text": "beneath"
+        },
+        {
+          "startMs": 6700,
+          "text": "the"
+        },
+        {
+          "startMs": 6850,
+          "text": "rain"
+        }
+      ]
+    },
+    {
+      "endMs": 10800,
+      "startMs": 8200,
+      "text": "I count the stars to say your name",
+      "words": [
+        {
+          "startMs": 8200,
+          "text": "I"
+        },
+        {
+          "startMs": 8350,
+          "text": "count"
+        },
+        {
+          "startMs": 8700,
+          "text": "the"
+        },
+        {
+          "startMs": 8850,
+          "text": "stars"
+        },
+        {
+          "startMs": 9300,
+          "text": "to"
+        },
+        {
+          "startMs": 9450,
+          "text": "say"
+        },
+        {
+          "startMs": 9700,
+          "text": "your"
+        },
+        {
+          "startMs": 9900,
+          "text": "name"
+        }
+      ]
+    },
+    {
+      "endMs": 14600,
+      "startMs": 12000,
+      "text": "夜の街で君を待つ",
+      "words": [
+        {
+          "startMs": 12000,
+          "text": "夜"
+        },
+        {
+          "startMs": 12400,
+          "text": "の"
+        },
+        {
+          "startMs": 12600,
+          "text": "街"
+        },
+        {
+          "startMs": 13100,
+          "text": "で"
+        },
+        {
+          "startMs": 13300,
+          "text": "君"
+        },
+        {
+          "startMs": 13700,
+          "text": "を"
+        },
+        {
+          "startMs": 13900,
+          "text": "待つ"
+        }
+      ]
+    }
+  ],
+  "name": "enhanced-words",
+  "plain": null,
+  "synced": true,
+  "title": "Enhanced LRC with word timing"
+}

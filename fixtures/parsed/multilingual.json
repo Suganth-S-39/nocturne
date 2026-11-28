@@ -1,0 +1,51 @@
+{
+  "artist": "Nocturne demo",
+  "lines": [
+    {
+      "endMs": null,
+      "startMs": 2000,
+      "text": "चाँदनी रात में हम साथ चलें",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 6000,
+      "text": "夜の街で君を待っている",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 10000,
+      "text": "இரவின் ஒளியில் நாம் நடப்போம்",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 14000,
+      "text": "별빛 아래서 노래해",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 18000,
+      "text": "雨夜里我在等你",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 22000,
+      "text": "تحت ضوء القمر",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 26000,
+      "text": "Neon nights और चाँदनी",
+      "words": null
+    }
+  ],
+  "name": "multilingual",
+  "plain": null,
+  "synced": true,
+  "title": "Lines in several scripts"
+}

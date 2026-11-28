@@ -1,0 +1,39 @@
+{
+  "artist": "Nocturne demo",
+  "lines": [
+    {
+      "endMs": null,
+      "startMs": 1000,
+      "text": "Tick tock fast talk block to block we never stop the clock",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 2400,
+      "text": "Mic check one two run it through the crew is coming through",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 3800,
+      "text": "Rhymes fly sky high no lie we ride the tide and glide on by",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 5200,
+      "text": "Quick flip sharp quip steady grip we never slip we let it rip",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 6600,
+      "text": "Done.",
+      "words": null
+    }
+  ],
+  "name": "rap-dense",
+  "plain": null,
+  "synced": true,
+  "title": "Rap-like density (over 8 words a second)"
+}

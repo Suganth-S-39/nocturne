@@ -1,0 +1,6 @@
+/* Root layout: the stage fills the window; chrome floats above it. */
+
+.app {
+  position: relative;
+  height: 100%;
+}

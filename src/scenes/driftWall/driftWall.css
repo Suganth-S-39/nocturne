@@ -1,0 +1,123 @@
+/* Drift Wall (PROMPT.md §10.1). layout.ts computes every position each frame
+   and DriftWallScene.ts writes it as transforms and a few custom properties;
+   this file only sets the look. Colours come from the theme as --dw-*
+   properties on .dw. */
+
+.dw {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: var(--dw-perspective, 1200px);
+  perspective-origin: 50% 45%;
+  font-family: var(--dw-font);
+  font-weight: 650;
+  color: var(--dw-primary);
+  pointer-events: none;
+}
+
+.dw.is-flat {
+  perspective: none;
+}
+
+/* The tilted wall. Its own position is the stack's anchor (the newest row's
+   top-left); the words are placed relative to it. */
+.dw__plane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.dw__word {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  line-height: 1;
+  transform-origin: 0 50%;
+  /* Keeps each word's texture while the wall sways, instead of re-rendering
+     the text (and its soft shadow) at every new angle. */
+  will-change: transform;
+  /* --label: 1 = on the tape label (dark ink); --dim: 1 = secondary colour. */
+  color: color-mix(
+    in srgb,
+    var(--dw-ink) calc(var(--label, 0) * 100%),
+    color-mix(in srgb, var(--dw-secondary) calc(var(--dim, 0) * 100%), var(--dw-primary))
+  );
+  text-shadow: 0 2px 24px
+    color-mix(in srgb, rgb(0 0 0 / 0.35) calc((1 - var(--label, 0)) * 100%), transparent);
+}
+
+/* The tape label: translucent white, square corners, slightly askew. */
+.dw__label {
+  position: absolute;
+  inset: -0.04em -0.17em -0.1em -0.17em;
+  z-index: -1;
+  background: var(--dw-label);
+  opacity: var(--label, 0);
+  transform: rotate(var(--label-rotate, 0deg));
+}
+
+/* Title card: the intro before the first word, and the no-lyrics message. */
+.dw__card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.14em;
+  width: max-content;
+  max-width: var(--dw-card-width, 10em);
+  opacity: 0;
+}
+
+.dw__card-title {
+  font-size: 1.25em;
+  line-height: 1.12;
+  color: var(--dw-ink);
+  transform: rotate(-1.4deg);
+  text-wrap: balance;
+}
+
+.dw__card-title > span {
+  background: var(--dw-label);
+  padding: 0 0.17em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.dw__card-artist {
+  font-size: 0.8em;
+  margin-left: 0.3em;
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.35);
+}
+
+.dw__card-message {
+  margin-top: 0.55em;
+  font-size: 0.56em;
+  color: var(--dw-primary);
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.35);
+}
+
+.dw__card-hint {
+  font-size: 0.4em;
+  font-weight: 500;
+  color: var(--dw-secondary);
+}
+
+/* The interlude mark during long instrumental breaks. */
+.dw__interlude {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.02em 0.28em 0.06em;
+  font-size: 0.8em;
+  line-height: 1;
+  color: var(--dw-ink);
+  background: var(--dw-label);
+  transform: translate3d(0.2em, -0.5em, 0) rotate(-2.5deg);
+  opacity: 0;
+}

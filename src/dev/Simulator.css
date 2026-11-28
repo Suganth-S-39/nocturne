@@ -1,0 +1,114 @@
+/* Simulator panel: a narrow dark-glass column on the left, clear of the
+   lyrics (which sit in the right half for most styles). */
+
+.sim {
+  position: absolute;
+  left: 12px;
+  top: calc(var(--titlebar-height) + 44px);
+  z-index: 25;
+  width: min(300px, calc(100% - 24px));
+  max-height: calc(100% - var(--titlebar-height) - 56px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 14px;
+  background: rgba(12, 12, 16, 0.82);
+  backdrop-filter: blur(14px);
+  color: var(--chrome-text);
+  font: 12px/1.4 var(--font-ui);
+}
+
+.sim__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.sim__dim {
+  color: var(--chrome-text-muted);
+  font-weight: 400;
+}
+
+.sim__close {
+  margin-left: auto;
+}
+
+.sim__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sim__row > select {
+  min-width: 0;
+  flex: 1 1 100%;
+}
+
+.sim select,
+.sim button {
+  padding: 3px 10px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--chrome-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sim select option {
+  background: #1c1c1f;
+}
+
+.sim button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sim button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sim button[aria-pressed="true"] {
+  border-color: var(--chrome-accent);
+  background: color-mix(in srgb, var(--chrome-accent) 35%, transparent);
+}
+
+.sim__play {
+  width: 36px;
+}
+
+.sim__scrub {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--chrome-accent);
+}
+
+.sim__time {
+  flex: 1 1 100%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim__field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sim__field select {
+  flex: none;
+}
+
+.sim__field input[type="range"] {
+  width: 110px;
+  accent-color: var(--chrome-accent);
+}
+
+.sim__states button {
+  flex: 1 1 30%;
+}

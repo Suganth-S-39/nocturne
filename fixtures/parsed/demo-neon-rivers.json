@@ -1,0 +1,69 @@
+{
+  "artist": "Nocturne demo",
+  "lines": [
+    {
+      "endMs": null,
+      "startMs": 4000,
+      "text": "Neon rivers run beneath the rain",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 8200,
+      "text": "I count the stars to say your name",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 12500,
+      "text": "Hold the moment, let the city sleep",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 16800,
+      "text": "Every secret is a song to keep",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 21000,
+      "text": "",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 30000,
+      "text": "Silver tides are drifting through the glow",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 34100,
+      "text": "Echoes rising from the streets below",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 38400,
+      "text": "If the night forgets us, I will stay!",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 42600,
+      "text": "Holding on until the colours fade",
+      "words": null
+    },
+    {
+      "endMs": null,
+      "startMs": 47000,
+      "text": "",
+      "words": null
+    }
+  ],
+  "name": "demo-neon-rivers",
+  "plain": null,
+  "synced": true,
+  "title": "Neon Rivers"
+}

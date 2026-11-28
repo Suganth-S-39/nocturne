@@ -1,0 +1,55 @@
+[package]
+name = "nocturne"
+version = "0.1.0"
+description = "Real-time, word-by-word synced lyrics for Spotify and YouTube Music on Windows"
+authors = []
+edition = "2024"
+publish = false
+# There's also `src/bin/probe.rs`; plain `cargo run` (and `tauri dev`) runs the app.
+default-run = "nocturne"
+
+[lib]
+# Core logic lives in the library; `main.rs` is a thin launcher. This lets the
+# Phase 1 `probe` binary and the tests reuse the same modules.
+# The `_lib` suffix keeps the lib name distinct from the bin name (a Windows
+# quirk, see https://github.com/rust-lang/cargo/issues/8519).
+# Only `rlib` is needed: the template's `staticlib`/`cdylib` exist for mobile
+# targets, which this Windows-only app doesn't have, and they slow down builds.
+name = "nocturne_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+tauri = { version = "2.12", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.11"
+# HTTP for LRCLIB. TLS via Windows' own SChannel (`native-tls`) instead of the
+# default rustls + aws-lc, which would compile a C crypto library.
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "query", "system-proxy"] }
+# Lyrics cache; `bundled` compiles SQLite in, so users need nothing installed.
+rusqlite = { version = "0.43", features = ["bundled"] }
+# Already in the tree through Tauri; these features add timers and the
+# `lookup` tool's `#[tokio::main]`.
+tokio = { version = "1", features = ["time", "macros", "rt-multi-thread", "sync"] }
+unicode-normalization = "0.1.26"
+# Same major version Tauri itself uses, so it isn't compiled twice.
+windows = { version = "0.62", features = [
+  "Media_Control",                # GSMTC: Windows' now-playing sessions
+  "Win32_Foundation",
+  "Win32_System_Com",             # COM initialisation, shell lookups
+  "Win32_UI_Shell",               # app id (AUMID) -> app display name
+  "Win32_UI_WindowsAndMessaging", # probe: find "YouTube Music" windows
+  "Win32_System_Threading",       # probe: window -> process name
+  "Win32_System_Console",         # probe: in-place console redraw
+] }
+
+# Size/speed settings from https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

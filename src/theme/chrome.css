@@ -1,0 +1,18 @@
+/* UI chrome tokens (PROMPT.md §9.1): popovers, pills, accent, chrome text.
+   Static for now; lyric/highlight colours are runtime tokens set from
+   src/theme/palettes.ts because the user can override them. */
+
+:root {
+  --chrome-popover-bg: rgba(28, 28, 31, 0.92);
+  --chrome-popover-blur: 24px;
+  --chrome-border: rgba(255, 255, 255, 0.08);
+  --chrome-radius-panel: 18px;
+  --chrome-radius-pill: 999px;
+  --chrome-pill-bg: rgba(30, 30, 34, 0.72);
+  --chrome-accent: #a94dc1; /* sampled from the reference toggles (draft #a05bd8) */
+  --chrome-text: #f2f2f4;
+  --chrome-text-muted: rgba(242, 242, 244, 0.6);
+  --chrome-close-hover: #c42b1c;
+
+  --titlebar-height: 36px;
+}

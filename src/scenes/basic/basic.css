@@ -1,0 +1,82 @@
+/* Stand-in scene for styles that aren't built yet: a centred line with the
+   sung words lit and the current word on a tape label. */
+
+.basic {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  padding: 0 8%;
+  font-family: var(--basic-font);
+  font-size: calc(clamp(20px, 5.2vmin, 64px) * var(--basic-scale, 1));
+  font-weight: 650;
+  text-align: center;
+  color: var(--basic-secondary);
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.basic__line {
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.basic__word {
+  padding: 0 0.08em;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.basic__word.is-sung {
+  color: var(--basic-primary);
+}
+
+.basic__word.is-current {
+  color: var(--basic-ink);
+  background: var(--basic-label);
+  text-shadow: none;
+}
+
+.basic__next {
+  font-size: 0.5em;
+  font-weight: 500;
+}
+
+.basic__break {
+  color: var(--basic-primary);
+}
+
+.basic__card {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2em;
+}
+
+.basic[data-state="intro"] .basic__card,
+.basic[data-state="message"] .basic__card {
+  display: flex;
+}
+
+.basic__title {
+  color: var(--basic-primary);
+}
+
+.basic__artist {
+  font-size: 0.6em;
+}
+
+.basic__message {
+  margin-top: 0.6em;
+  font-size: 0.5em;
+  color: var(--basic-primary);
+}
+
+.basic__hint {
+  font-size: 0.36em;
+  font-weight: 500;
+}

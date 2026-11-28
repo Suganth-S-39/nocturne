@@ -1,0 +1,72 @@
+/* The stage: WebGL background, scene layers (cross-faded by the director)
+   and two small captions. */
+
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0f1628;
+}
+
+.stage__host {
+  position: absolute;
+  inset: 0;
+}
+
+.stage__background {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stage__background[hidden] {
+  display: none;
+}
+
+.stage__scenes {
+  position: absolute;
+  inset: 0;
+  transition: opacity 500ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Paused: the frozen scene dims a little (the background dims too). */
+.stage__scenes.is-paused {
+  opacity: 0.62;
+}
+
+.stage__scene {
+  position: absolute;
+  inset: 0;
+}
+
+.stage__hint,
+.stage__tag {
+  position: absolute;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 6px 14px;
+  overflow: hidden;
+  border: 1px solid var(--chrome-border);
+  border-radius: var(--chrome-radius-pill);
+  background: var(--chrome-pill-bg);
+  color: var(--chrome-text-muted);
+  font: 12px/1.4 var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* "Nothing playing": bottom centre. */
+.stage__hint {
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+}
+
+/* "Unsynced": top left, under the title bar. */
+.stage__tag {
+  left: 16px;
+  top: calc(var(--titlebar-height) + 8px);
+}

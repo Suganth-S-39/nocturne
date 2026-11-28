@@ -1,0 +1,67 @@
+/* Title bar for the frameless main window. Sits above the stage, transparent,
+   so the background gradient runs edge to edge. */
+
+.titlebar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--titlebar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 10;
+  /* Windows: lets touch and pen drag the window too (Tauri docs tip). */
+  app-region: drag;
+}
+
+.titlebar__name {
+  padding-left: 14px;
+  font-size: 12px;
+  color: var(--chrome-text-muted);
+  letter-spacing: 0.01em;
+}
+
+.titlebar__controls {
+  display: flex;
+  height: 100%;
+  app-region: no-drag;
+}
+
+.titlebar__button {
+  width: 46px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--chrome-text);
+  cursor: default;
+  transition: background-color 120ms ease;
+}
+
+.titlebar__button svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.titlebar__button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.titlebar__button:active {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.titlebar__button--close:hover {
+  background: var(--chrome-close-hover);
+  color: #fff;
+}
+
+.titlebar__button:focus-visible {
+  outline: 1px solid var(--chrome-text-muted);
+  outline-offset: -3px;
+}

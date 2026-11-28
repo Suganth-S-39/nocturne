@@ -1,0 +1,8 @@
+dist
+node_modules
+package-lock.json
+src-tauri/target
+src-tauri/gen
+reference
+# The project brief is the user's own file: never reformat it.
+PROMPT.md
