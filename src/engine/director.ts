@@ -16,14 +16,16 @@ import { ANTICIPATION_MS } from "../lyrics/timing";
 import type { LyricsDoc } from "../lyrics/types";
 import type { StyleId } from "../scenes/ids";
 import { createScene } from "../scenes/registry";
+import { luminance } from "../theme/color";
 import {
   DEFAULT_TEXT_TOKENS,
   labelInk,
   PALETTES,
   previewGradientCss,
   type Palette,
+  type TextTokens,
 } from "../theme/palettes";
-import { Background } from "./background/Background";
+import { Background, DEFAULT_LOOK, type BackgroundLook } from "./background/Background";
 import { demoDoc, demoTime } from "./demo";
 import { easeInOut, progress } from "./easing";
 import { onFrame, type Frame } from "./frameLoop";
@@ -71,6 +73,8 @@ const DEMO_META: TrackMeta = { title: "", artist: "", demo: true };
 interface Layer {
   el: HTMLDivElement;
   scene: Scene;
+  /** The style's palette (the scene's colours derive from it). */
+  palette: Palette;
   /** When its current fade (in, or out once leaving) started. */
   fadeFrom: number;
   /** Opacity when that fade started: a layer can leave halfway through arriving. */
@@ -90,11 +94,17 @@ export class Director {
   private style: StyleId;
   private palette: Palette;
   private options: SceneOptions;
+  private text: TextTokens = DEFAULT_TEXT_TOKENS;
+  private look: BackgroundLook = DEFAULT_LOOK;
   private content: StageContent = { kind: "blank" };
   private readonly demo = demoDoc();
   private demoEpoch = 0;
   private position: PositionSource = livePosition;
   private paused = false;
+  /** Off for the floating window's Clear look: nothing behind the lyrics. */
+  private backgroundVisible = true;
+  /** Scrolled out of view: no frames at all. */
+  private offscreen = false;
   private lastNow: number | null = null;
   private width = 0;
   private height = 0;
@@ -128,9 +138,27 @@ export class Director {
   /** Makes sure frames run for a while (they always do unless paused). */
   wake(): void {
     this.awakeUntil = Math.max(this.awakeUntil, performance.now() + WAKE_HOLD_MS);
-    if (this.stopFrames) return;
+    if (this.stopFrames || this.offscreen) return;
     this.lastNow = null;
     this.stopFrames = onFrame(this.tick);
+  }
+
+  /**
+   * Off screen (the gallery scrolled past its preview): nothing is drawn
+   * until it's back. Scenes depend only on the time, so they pick up exactly
+   * where the song is.
+   */
+  setOffscreen(offscreen: boolean): void {
+    if (offscreen === this.offscreen) return;
+    this.offscreen = offscreen;
+    // It stays painted (not hidden): hiding it made the browser repaint the
+    // whole stage the moment you scrolled back up, a burst of dropped frames.
+    if (offscreen) {
+      this.stopFrames?.();
+      this.stopFrames = null;
+    } else {
+      this.wake();
+    }
   }
 
   /** Switches style: the scenes cross-fade and the palette blends. */
@@ -186,13 +214,57 @@ export class Director {
     if (
       options.fontFamily === current.fontFamily &&
       options.sizeScale === current.sizeScale &&
-      options.reducedMotion === current.reducedMotion
+      options.reducedMotion === current.reducedMotion &&
+      options.iconStyle === current.iconStyle
     ) {
       return;
     }
     this.options = options;
     for (const layer of this.layers) layer.scene.setOptions(options);
     this.background.setFrozen(this.paused || options.reducedMotion);
+    this.wake();
+  }
+
+  /** Your lyric colours (the Colors panel), on top of each style's palette. */
+  setTextTokens(text: TextTokens): void {
+    const current = this.text;
+    if (
+      text.primary === current.primary &&
+      text.secondary === current.secondary &&
+      text.past === current.past &&
+      text.highlightBg === current.highlightBg
+    ) {
+      return;
+    }
+    this.text = text;
+    for (const layer of this.layers) layer.scene.setTheme(themeFor(layer.palette, text));
+    this.wake();
+  }
+
+  /**
+   * The floating window's Clear look: no background at all, so the lyrics
+   * float over the desktop, and nothing is drawn for it.
+   */
+  setBackgroundVisible(visible: boolean): void {
+    if (visible === this.backgroundVisible) return;
+    this.backgroundVisible = visible;
+    this.background.canvas.style.display = visible ? "" : "none";
+    this.host.style.background = visible ? previewGradientCss(this.palette) : "transparent";
+    this.wake();
+  }
+
+  /** Background grain, vignette and bottom fade (the gallery fades to black). */
+  setLook(look: Partial<BackgroundLook>): void {
+    const next = { ...this.look, ...look };
+    if (
+      next.grain === this.look.grain &&
+      next.vignette === this.look.vignette &&
+      next.bottomFade === this.look.bottomFade
+    ) {
+      return;
+    }
+    this.look = next;
+    this.background.setLook(next);
     this.wake();
   }
 
@@ -213,7 +285,9 @@ export class Director {
   private setPalette(palette: Palette, now: number): void {
     this.palette = palette;
     this.background.setPalette(palette, now);
-    this.host.style.background = previewGradientCss(palette);
+    this.host.style.background = this.backgroundVisible
+      ? previewGradientCss(palette)
+      : "transparent";
   }
 
   private createLayer(style: StyleId, fadeFrom: number): Layer {
@@ -222,11 +296,12 @@ export class Director {
     el.style.opacity = "0";
     this.scenesEl.append(el);
     const scene = createScene(style);
-    scene.mount(el, { ...this.options, theme: themeFor(PALETTES[style]) });
+    const palette = PALETTES[style];
+    scene.mount(el, { ...this.options, theme: themeFor(palette, this.text) });
     if (this.width > 0) scene.resize(this.width, this.height, this.dpr);
     scene.setPaused(this.paused);
     this.feed(scene);
-    return { el, scene, fadeFrom, startOpacity: 0, leaving: false, opacity: 0 };
+    return { el, scene, palette, fadeFrom, startOpacity: 0, leaving: false, opacity: 0 };
   }
 
   private feed(scene: Scene): void {
@@ -283,14 +358,14 @@ export class Director {
       layer.el.remove();
     }
     if (gone.length > 0) this.layers = this.layers.filter((layer) => !gone.includes(layer));
-    this.background.render(now);
+    if (this.backgroundVisible) this.background.render(now);
     if (import.meta.env.DEV) directorCost.add(performance.now() - started);
 
     // Paused and nothing left to animate: stop asking for frames.
     const settled =
       this.paused &&
       now >= this.awakeUntil &&
-      this.background.isSettled(now) &&
+      (!this.backgroundVisible || this.background.isSettled(now)) &&
       this.layers.every((layer) => !layer.leaving && layer.opacity >= 1);
     if (settled && this.stopFrames) {
       this.stopFrames();
@@ -315,9 +390,15 @@ export class Director {
   };
 }
 
-/** The scene colours for a palette (text tokens are the defaults until Phase 4). */
-export function themeFor(palette: Palette): ThemeTokens {
-  return { palette, text: DEFAULT_TEXT_TOKENS, labelInk: labelInk(palette) };
+/**
+ * The scene colours for a palette and the lyric colours. The tape label's
+ * text is the palette's dark ink, unless you've picked a dark label colour,
+ * which then gets light text.
+ */
+export function themeFor(palette: Palette, text: TextTokens = DEFAULT_TEXT_TOKENS): ThemeTokens {
+  const label = luminance(text.highlightBg);
+  const ink = label !== null && label < 0.3 ? DEFAULT_TEXT_TOKENS.primary : labelInk(palette);
+  return { palette, text, labelInk: ink };
 }
 
 function sameMeta(a: TrackMeta, b: TrackMeta): boolean {

@@ -1,0 +1,758 @@
+/* The chrome (PROMPT.md §9.1 / §11): top bar, pills, panels and their
+   controls. Dark glass over the stage; one accent colour (switches). */
+
+/* ---- Top bar ---------------------------------------------------------- */
+
+.topbar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 20;
+  height: var(--topbar-height);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  transition: opacity 300ms ease;
+  /* Windows: lets touch and pen drag the window too (Tauri docs tip). */
+  app-region: drag;
+}
+
+.topbar.is-locked {
+  app-region: no-drag;
+}
+
+.topbar__name {
+  justify-self: start;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--chrome-text-muted);
+  letter-spacing: 0.01em;
+}
+
+.topbar__menu {
+  margin-top: 8px;
+}
+
+.topbar__right {
+  justify-self: end;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.topbar__pills {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Auto-hide: everything marked as chrome fades out together. */
+.chrome-hidden [data-chrome] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chrome-hidden .stage {
+  cursor: none;
+}
+
+/* ---- Pills ------------------------------------------------------------ */
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 3px;
+  border: 1px solid var(--chrome-border);
+  border-radius: var(--chrome-radius-pill);
+  background: var(--chrome-pill-bg);
+  backdrop-filter: blur(16px);
+  app-region: no-drag;
+}
+
+.pill button,
+.pill-button,
+.font-option,
+.source-button {
+  font: inherit;
+  color: var(--chrome-text);
+  cursor: pointer;
+}
+
+.pill__item {
+  height: 32px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: var(--chrome-radius-pill);
+  background: transparent;
+  font-size: 14px;
+  transition: background-color 150ms ease;
+}
+
+.pill__item:hover,
+.pill__icon:hover,
+.source-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.pill__item.is-active,
+.pill__icon.is-active,
+.source-button.is-active {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.pill__icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.pill__icon.is-spinning svg {
+  animation: spin 900ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pill--text {
+  padding: 0 14px;
+  font-size: 13px;
+  color: var(--chrome-text-muted);
+}
+
+.pill--text.is-active {
+  color: var(--chrome-text);
+}
+
+/* ---- Source pill ------------------------------------------------------ */
+
+.source-button {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.app-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.app-icon--large {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.app-icon--letter {
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app-icon--large.app-icon--letter {
+  font-size: 18px;
+}
+
+.source-button__dot {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #1c1c20;
+  border-radius: 50%;
+  background: #8b8b92;
+}
+
+.source-button__dot.is-playing {
+  background: #3ddc84;
+}
+
+.source-button__dot--inline {
+  position: static;
+  display: inline-block;
+  margin-right: 6px;
+  border: 0;
+  vertical-align: 1px;
+}
+
+.source-button__pin {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
+  padding: 1px;
+  border-radius: 50%;
+  background: var(--chrome-accent);
+}
+
+.source-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.source-head__status {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--chrome-text-muted);
+}
+
+/* ---- Window buttons --------------------------------------------------- */
+
+.window-controls {
+  display: flex;
+  height: var(--titlebar-height);
+  app-region: no-drag;
+}
+
+.window-controls__button {
+  width: 46px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--chrome-text);
+  transition: background-color 120ms ease;
+}
+
+.window-controls__button svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.window-controls__button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.window-controls__button:disabled {
+  opacity: 0.35;
+}
+
+.window-controls__button--close:hover {
+  background: var(--chrome-close-hover) !important;
+  color: #fff;
+}
+
+.window-controls__button:focus-visible {
+  outline: 1px solid var(--chrome-text-muted);
+  outline-offset: -3px;
+}
+
+/* ---- Panels ----------------------------------------------------------- */
+
+.panel-host {
+  position: absolute;
+  top: calc(var(--topbar-height) - 2px);
+  right: 12px;
+  z-index: 1;
+  max-height: calc(100vh - var(--topbar-height) - 12px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  border: 1px solid var(--chrome-border);
+  border-radius: var(--chrome-radius-panel);
+  background: var(--chrome-popover-bg);
+  backdrop-filter: blur(var(--chrome-popover-blur)) saturate(140%);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+  app-region: no-drag;
+  animation: panel-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.panel {
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  font-size: 14px;
+}
+
+.panel--narrow {
+  width: 320px;
+}
+
+.panel--list {
+  gap: 4px;
+  padding: 12px;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.panel-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--chrome-text-muted);
+}
+
+.panel-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--chrome-text-muted);
+}
+
+.panel-divider {
+  height: 1px;
+  margin: 2px 0;
+  background: var(--chrome-border);
+}
+
+.panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel-footer--end {
+  justify-content: flex-end;
+}
+
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panel-section__head {
+  display: flex;
+  justify-content: space-between;
+}
+
+.panel-section__title {
+  font-size: 13px;
+  color: var(--chrome-text-muted);
+}
+
+.panel-section.is-disabled,
+.panel-row.is-disabled {
+  opacity: 0.45;
+}
+
+.panel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 32px;
+}
+
+.panel-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.panel-row__note {
+  font-size: 12px;
+  color: var(--chrome-text-muted);
+}
+
+.pill-button {
+  padding: 6px 14px;
+  border: 1px solid var(--chrome-border);
+  border-radius: var(--chrome-radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.pill-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.pill-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pill-button--primary {
+  border-color: transparent;
+  background: #f2f2f4;
+  color: #111114;
+  font-weight: 600;
+}
+
+.pill-button--primary:hover:not(:disabled) {
+  background: #ffffff;
+}
+
+/* ---- Controls --------------------------------------------------------- */
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: var(--chrome-radius-pill);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.switch.is-on {
+  border-color: var(--chrome-accent);
+  background: var(--chrome-accent);
+}
+
+.switch.is-on .switch__knob {
+  background: #fff;
+  transform: translateX(18px);
+}
+
+.switch:disabled {
+  cursor: default;
+}
+
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.segmented__option {
+  flex: 1;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--chrome-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.segmented__option:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.segmented__option.is-active {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.segmented__option:disabled {
+  color: var(--chrome-text-muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Range slider: white fill up to the knob (--fill), grey after it. */
+.slider {
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    #f2f2f4 var(--fill, 50%),
+    rgba(255, 255, 255, 0.2) var(--fill, 50%)
+  );
+}
+
+.slider::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  appearance: none;
+}
+
+/* The sync slider fills from its centre (0 ms) instead of its left end. */
+.slider--centred::-webkit-slider-runnable-track {
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(50% - 1px),
+      #f2f2f4 calc(50% - 1px) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    ),
+    rgba(255, 255, 255, 0.2);
+}
+
+.slider:disabled {
+  cursor: default;
+}
+
+.size-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.size-slider__a {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.size-slider__a--large {
+  font-size: 22px;
+}
+
+/* ---- Font list -------------------------------------------------------- */
+
+.font-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font-size: 19px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.font-option:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.font-option.is-selected {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.font-option__check {
+  flex: none;
+}
+
+/* ---- Colours ---------------------------------------------------------- */
+
+.swatch {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  /* The colour over a checkerboard, so translucency shows. */
+  background:
+    linear-gradient(var(--swatch), var(--swatch)),
+    repeating-conic-gradient(#9a9aa0 0 25%, #d8d8dc 0 50%) 0 0 / 10px 10px;
+  cursor: pointer;
+}
+
+.swatch.is-open {
+  border-color: #fff;
+}
+
+.swatch--small {
+  width: 22px;
+  height: 22px;
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 6px;
+}
+
+.picker__square {
+  position: relative;
+  height: 140px;
+  border-radius: 10px;
+  background:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, hsl(var(--hue) 100% 50%));
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.picker__knob {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.picker__hue,
+.picker__alpha {
+  width: 100%;
+  height: 14px;
+  margin: 0;
+  border-radius: 7px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.picker__hue {
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+
+.picker__alpha {
+  background:
+    linear-gradient(to right, transparent, var(--opaque)),
+    repeating-conic-gradient(#9a9aa0 0 25%, #d8d8dc 0 50%) 0 0 / 10px 10px;
+}
+
+.picker__hue::-webkit-slider-thumb,
+.picker__alpha::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+  appearance: none;
+}
+
+.picker__row {
+  display: flex;
+  gap: 8px;
+}
+
+.picker__hex {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--chrome-text);
+  font: 13px var(--font-mono);
+  user-select: text;
+}
+
+.picker__recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.panel-tag {
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: var(--chrome-radius-pill);
+  background: color-mix(in srgb, var(--chrome-accent) 45%, transparent);
+  color: var(--chrome-text);
+  font-size: 11px;
+}
+
+/* Screen ▸ Shortcuts: a row that opens the list, then one row per hotkey. */
+.panel-disclosure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shortcuts__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 10px;
+}
+
+.shortcuts__label {
+  font-size: 13px;
+}
+
+.shortcuts__keys {
+  min-width: 118px;
+  padding: 4px 10px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.shortcuts__keys:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.shortcuts__keys.is-recording {
+  border-color: var(--chrome-accent);
+  color: var(--chrome-text);
+  background: rgba(169, 77, 193, 0.18);
+}
+
+.shortcuts__keys.has-problem {
+  border-color: #e0807a;
+}
+
+.shortcuts__problem {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: #f0a29c;
+}

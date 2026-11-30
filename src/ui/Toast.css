@@ -2,7 +2,7 @@
 
 .toast {
   position: absolute;
-  top: calc(var(--titlebar-height) + 6px);
+  top: calc(var(--topbar-height) + 6px);
   left: 50%;
   z-index: 30;
   max-width: 80%;

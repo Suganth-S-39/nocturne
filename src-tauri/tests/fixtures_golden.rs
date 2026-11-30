@@ -45,10 +45,19 @@ fn fixtures_match_their_golden_json() {
     let mut paths: Vec<PathBuf> = fs::read_dir(&dir)
         .expect("fixtures/ exists")
         .map(|entry| entry.unwrap().path())
-        .filter(|path| matches!(path.extension().and_then(|e| e.to_str()), Some("lrc" | "txt")))
+        .filter(|path| {
+            matches!(
+                path.extension().and_then(|e| e.to_str()),
+                Some("lrc" | "txt")
+            )
+        })
         .collect();
     paths.sort();
-    assert!(paths.len() >= 6, "expected the fixture files in {}", dir.display());
+    assert!(
+        paths.len() >= 6,
+        "expected the fixture files in {}",
+        dir.display()
+    );
 
     for path in paths {
         let name = path.file_stem().unwrap().to_str().unwrap();

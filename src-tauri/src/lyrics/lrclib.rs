@@ -6,14 +6,19 @@
 //! `Retry-After` on 429. Each request times out after 6 s; network and
 //! server errors are retried twice with backoff.
 //!
-//! The ladder stops at the first synced result:
+//! The ladder stops at the first well-timed synced result:
 //!  1. exact `get` with album and length,  2. `get` without the album,
 //!  3. `search` by title + artist (length within 3 s, closest wins),
 //!  4. steps 1–3 again with the cleaned title and the primary artist,
-//!  5. a free-text `search`.
+//!  5. `get` and `search` with the main title, before a " - " subtitle
+//!     ("Song - The Something Mix" is often filed as "Song"),
+//!  6. a free-text `search`.
 //!
-//! Plain-only lyrics, then an "instrumental" answer, are fallbacks used only
-//! when no synced lyrics turn up (LRCLIB has mis-flagged instrumentals).
+//! Synced lyrics whose timing is broken (`quality`: lines nobody could sing,
+//! or a pile-up in the last seconds) don't stop the ladder; they're used only
+//! if nothing better turns up (DECISIONS.md D-066). Plain-only lyrics, then
+//! an "instrumental" answer, are the last fallbacks (LRCLIB has mis-flagged
+//! instrumentals).
 
 use std::fmt;
 use std::future::Future;
@@ -21,7 +26,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Deserialize;
 
-use super::normalize;
+use super::{normalize, quality};
 
 pub const BASE_URL: &str = "https://lrclib.net";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(6);
@@ -335,6 +340,29 @@ pub fn ladder(track: &TrackQuery) -> Vec<Request> {
             },
         );
     }
+    // The main title, without a " - " subtitle: the length check (3 s) keeps
+    // other versions out.
+    let base = normalize::base_title(&track.title, &track.artist);
+    if !base.is_empty() && base != clean_title && !primary.is_empty() {
+        if duration_s.is_some() {
+            push_unique(
+                &mut list,
+                Request::Get {
+                    track: base.clone(),
+                    artist: primary.clone(),
+                    album: None,
+                    duration_s,
+                },
+            );
+        }
+        push_unique(
+            &mut list,
+            Request::Search {
+                track: base,
+                artist: primary.clone(),
+            },
+        );
+    }
     if !clean_title.is_empty() {
         push_unique(
             &mut list,
@@ -365,6 +393,9 @@ pub async fn find_with_pause<A: Api>(
     // Fallbacks, used only if no synced lyrics turn up (PROMPT.md §5 steps 6
     // and 7). An "instrumental" record isn't trusted to end the search: LRCLIB
     // has mis-flagged copies of popular songs that also have synced lyrics.
+    // Synced lyrics with broken timing are kept too, ahead of the other
+    // fallbacks, while the ladder looks for better-timed ones.
+    let mut rough: Option<Record> = None;
     let mut plain: Option<Record> = None;
     let mut instrumental: Option<Record> = None;
     let mut error: Option<ApiError> = None;
@@ -377,9 +408,12 @@ pub async fn find_with_pause<A: Api>(
                 let choice = choose(&records, track, matches!(request, Request::Get { .. }));
                 trace.push(format!(
                     "{request} -> {}",
-                    describe_choice(&records, &choice)
+                    describe_choice(&records, &choice, track)
                 ));
                 match choice {
+                    Some(Outcome::Synced(r)) if timing_broken(&r, track) => {
+                        rough.get_or_insert(r);
+                    }
                     Some(Outcome::Synced(r)) => return Ok(definitive(Outcome::Synced(r))),
                     Some(Outcome::Plain(r)) => {
                         plain.get_or_insert(r);
@@ -396,8 +430,9 @@ pub async fn find_with_pause<A: Api>(
             }
         }
     }
-    let fallback = plain
-        .map(Outcome::Plain)
+    let fallback = rough
+        .map(Outcome::Synced)
+        .or(plain.map(Outcome::Plain))
         .or(instrumental.map(Outcome::Instrumental));
     match (fallback, error) {
         (Some(outcome), error) => Ok(Lookup {
@@ -416,36 +451,41 @@ fn definitive(outcome: Outcome) -> Lookup {
     }
 }
 
-/// Picks the best record for the track: synced with the closest length,
-/// then plain, then instrumental. Search results must also name the song.
+/// Picks the best record for the track: well-timed synced lyrics with the
+/// closest length, then badly timed synced ones, then plain, then
+/// instrumental. Search results must also name the song (its full or main
+/// title).
 fn choose(records: &[Record], track: &TrackQuery, from_get: bool) -> Option<Outcome> {
     let target = track.duration_ms.map(|ms| ms as f64 / 1_000.0);
     let distance = |r: &Record| match (target, r.duration) {
         (Some(t), Some(d)) => (t - d).abs(),
         _ => 0.0,
     };
+    let base = normalize::base_title(&track.title, &track.artist);
     let fits = |r: &&Record| {
+        let titled = |title: &str| {
+            normalize::titles_match(&r.track_name, &r.artist_name, title, &track.artist)
+        };
         let named = from_get
-            || (normalize::titles_match(
-                &r.track_name,
-                &r.artist_name,
-                &track.title,
-                &track.artist,
-            ) && normalize::artists_match(&track.artist, &r.artist_name));
+            || ((titled(&track.title) || titled(&base))
+                && normalize::artists_match(&track.artist, &r.artist_name));
         named && distance(r) <= DURATION_TOLERANCE_S
     };
     let candidates: Vec<&Record> = records.iter().filter(fits).collect();
-    let closest = |keep: fn(&Record) -> bool| {
+    let closest = |keep: &dyn Fn(&Record) -> bool| {
         candidates
             .iter()
             .filter(|r| keep(r))
             .min_by(|a, b| distance(a).total_cmp(&distance(b)))
             .map(|r| (*r).clone())
     };
-    if let Some(r) = closest(Record::has_synced) {
+    if let Some(r) = closest(&|r| r.has_synced() && !timing_broken(r, track)) {
         return Some(Outcome::Synced(r));
     }
-    if let Some(r) = closest(Record::has_plain) {
+    if let Some(r) = closest(&Record::has_synced) {
+        return Some(Outcome::Synced(r));
+    }
+    if let Some(r) = closest(&Record::has_plain) {
         return Some(Outcome::Plain(r));
     }
     candidates
@@ -454,8 +494,23 @@ fn choose(records: &[Record], track: &TrackQuery, from_get: bool) -> Option<Outc
         .map(|r| Outcome::Instrumental((*r).clone()))
 }
 
-fn describe_choice(records: &[Record], choice: &Option<Outcome>) -> String {
+/// Whether a record's synced lyrics are timed too badly to use while better
+/// ones may exist, judged by the player's length (or LRCLIB's).
+pub fn timing_broken(record: &Record, track: &TrackQuery) -> bool {
+    let length = track
+        .duration_ms
+        .or_else(|| record.duration.map(|d| (d * 1_000.0).round() as i64));
+    record
+        .synced_lyrics
+        .as_deref()
+        .is_some_and(|text| quality::is_broken(text, length))
+}
+
+fn describe_choice(records: &[Record], choice: &Option<Outcome>, track: &TrackQuery) -> String {
     match choice {
+        Some(Outcome::Synced(r)) if timing_broken(r, track) => {
+            format!("synced lyrics (#{}) but badly timed: looking further", r.id)
+        }
         Some(Outcome::Synced(r)) => format!("synced lyrics (#{})", r.id),
         Some(Outcome::Plain(r)) => format!("plain lyrics only (#{})", r.id),
         Some(Outcome::Instrumental(r)) => format!("instrumental (#{})", r.id),
@@ -717,5 +772,98 @@ mod tests {
     #[test]
     fn user_agent_names_the_app() {
         assert!(user_agent("Nocturne", "0.1.0").starts_with("Nocturne v0.1.0"));
+    }
+
+    /// A song with a " - " subtitle, like LRCLIB files under the plain title.
+    fn subtitled() -> TrackQuery {
+        TrackQuery {
+            title: "Neon Rivers - The Midnight Mix Of Love".into(),
+            artist: "Someone".into(),
+            album: Some("Neon Rivers (The Midnight Mix Of Love)".into()),
+            duration_ms: Some(259_300),
+        }
+    }
+
+    /// Synced lyrics: well timed, or an unfinished sync piled into the end.
+    fn synced(id: i64, title: &str, well_timed: bool) -> Record {
+        let line = "one two three four five six";
+        let lrc = if well_timed {
+            format!("[00:04.80]{line}\n[00:11.00]{line}\n[04:13.00]{line}")
+        } else {
+            format!(
+                "[00:20.00]{line}\n[04:16.40]{line}\n[04:16.70]{line}\n[04:17.10]{line}\n[04:17.40]{line}"
+            )
+        };
+        Record {
+            id,
+            track_name: title.into(),
+            artist_name: "Someone".into(),
+            album_name: None,
+            duration: Some(259.0),
+            instrumental: false,
+            plain_lyrics: Some("words".into()),
+            synced_lyrics: Some(lrc),
+        }
+    }
+
+    #[test]
+    fn a_dash_subtitle_adds_a_main_title_round() {
+        let steps = ladder(&subtitled());
+        let main_get = Request::Get {
+            track: "Neon Rivers".into(),
+            artist: "Someone".into(),
+            album: None,
+            duration_s: Some(259),
+        };
+        let main_search = Request::Search {
+            track: "Neon Rivers".into(),
+            artist: "Someone".into(),
+        };
+        let at = |r: &Request| steps.iter().position(|s| s == r).unwrap();
+        assert!(at(&main_get) < at(&main_search));
+        // Before the free-text search, which stays last.
+        assert!(matches!(steps.last(), Some(Request::Text { .. })));
+        assert_eq!(at(&main_search), steps.len() - 2);
+    }
+
+    #[tokio::test]
+    async fn badly_timed_lyrics_dont_stop_the_search() {
+        let track = subtitled();
+        let steps = ladder(&track);
+        let mut api = FakeApi::default();
+        // The exact match is badly timed (seen on LRCLIB)…
+        api.answers
+            .insert(steps[0].clone(), Ok(vec![synced(1, &track.title, false)]));
+        // …while the plain-titled entries further down are fine.
+        api.answers.insert(
+            steps[steps.len() - 2].clone(),
+            Ok(vec![
+                synced(2, "Neon Rivers", false),
+                synced(3, "Neon Rivers", true),
+            ]),
+        );
+        let mut trace = Vec::new();
+        let lookup = find_with_pause(&api, &track, Duration::ZERO, &mut trace)
+            .await
+            .unwrap();
+        assert!(matches!(lookup.outcome, Outcome::Synced(ref r) if r.id == 3));
+        assert!(lookup.complete);
+        assert!(trace[0].contains("badly timed"));
+    }
+
+    #[tokio::test]
+    async fn badly_timed_lyrics_still_beat_plain_ones() {
+        let track = subtitled();
+        let steps = ladder(&track);
+        let mut api = FakeApi::default();
+        api.answers
+            .insert(steps[0].clone(), Ok(vec![synced(1, &track.title, false)]));
+        let mut plain = synced(2, "Neon Rivers", true);
+        plain.synced_lyrics = None;
+        api.answers.insert(steps[2].clone(), Ok(vec![plain]));
+        let lookup = run(&api, &track).await.unwrap();
+        assert!(matches!(lookup.outcome, Outcome::Synced(ref r) if r.id == 1));
+        assert!(lookup.complete);
+        assert_eq!(api.calls.lock().unwrap().len(), steps.len());
     }
 }

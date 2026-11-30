@@ -1,0 +1,94 @@
+/* Web (PROMPT.md §10.8): thin threads, small nodes, the spider, labels in
+   the lyric font. Colours arrive as --wb-* properties on .wb; label sizes as
+   --wb-size (per web). */
+
+.wb {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--wb-primary, #f2f2f4);
+}
+
+.wb__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Threads: thin and see-through (the spec's rgba(255,255,255,0.35)). */
+.wb__ring,
+.wb__spoke {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.wb__spoke {
+  stroke-opacity: 0.42;
+}
+
+.wb__dot,
+.wb__spider-body {
+  fill: currentColor;
+}
+
+.wb__ring-node {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.wb__spider-leg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--wb-leg, 1.2px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wb__labels,
+.wb__group-labels {
+  position: absolute;
+  inset: 0;
+}
+
+/* Pinned at left/top; --wb-ox/--wb-oy put the right part of it on the pin. */
+.wb__label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: var(--wb-label-max, 60vw);
+  font-family: var(--wb-font);
+  font-size: var(--wb-size, 24px);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--wb-primary, #f2f2f4);
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.35);
+  transform: translate(var(--wb-ox, 0), var(--wb-oy, 0)) scale(var(--wb-scale, 1));
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb__label.is-active {
+  font-weight: 700;
+}
+
+.wb__text,
+.wb__sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb__sub {
+  font-size: 0.75em;
+  font-weight: 500;
+  color: var(--wb-secondary, rgb(242 242 244 / 0.45));
+}

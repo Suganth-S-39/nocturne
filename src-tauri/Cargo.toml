@@ -3,6 +3,8 @@ name = "nocturne"
 version = "0.1.0"
 description = "Real-time, word-by-word synced lyrics for Spotify and YouTube Music on Windows"
 authors = []
+# Also identifies the app to LRCLIB (User-Agent, see lyrics/lrclib.rs).
+repository = "https://github.com/Suganth-S-39/nocturne"
 edition = "2024"
 publish = false
 # There's also `src/bin/probe.rs`; plain `cargo run` (and `tauri dev`) runs the app.
@@ -22,7 +24,8 @@ crate-type = ["rlib"]
 tauri-build = { version = "2.7", features = [] }
 
 [dependencies]
-tauri = { version = "2.12", features = [] }
+# `tray-icon`: the notification-area icon and its menu (Phase 6).
+tauri = { version = "2.12", features = ["tray-icon"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha1 = "0.11"
@@ -40,11 +43,26 @@ windows = { version = "0.62", features = [
   "Media_Control",                # GSMTC: Windows' now-playing sessions
   "Win32_Foundation",
   "Win32_System_Com",             # COM initialisation, shell lookups
-  "Win32_UI_Shell",               # app id (AUMID) -> app display name
+  "Win32_UI_Shell",               # app id (AUMID) -> app display name and icon
+  "Win32_Graphics_Gdi",           # reading the app icon's pixels
+  "Win32_System_Power",           # keep the display on while music plays
+  "Win32_Media_Audio",            # auto-sync: listen to the output (loopback)
+  "Win32_System_Performance",     # auto-sync: audio packet timestamps
+  "Win32_System_Com_StructuredStorage", # (needed by the audio device API)
+  "Win32_System_Variant",         # (needed by the audio device API)
   "Win32_UI_WindowsAndMessaging", # probe: find "YouTube Music" windows
   "Win32_System_Threading",       # probe: window -> process name
   "Win32_System_Console",         # probe: in-place console redraw
 ] }
+# Saved settings (PROMPT.md §14, Phase 4).
+tauri-plugin-store = "2"
+# Phase 6 (system integration), the official plugins on Tauri 2's line:
+# hotkeys that work while another app has focus,
+tauri-plugin-global-shortcut = "2.4"
+# "Start with Windows" (the usual Run entry, only while it's on),
+tauri-plugin-autostart = "2.7"
+# and one copy at a time: opening Nocturne again brings the running one forward.
+tauri-plugin-single-instance = "2.5"
 
 # Size/speed settings from https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

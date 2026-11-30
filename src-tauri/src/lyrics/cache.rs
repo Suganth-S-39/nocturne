@@ -7,6 +7,8 @@
 //! have are remembered for 24 h so they aren't asked for on every play.
 //! Per-song sync offsets live in `offsets`.
 
+use super::payload::OffsetSource;
+use super::quality;
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
@@ -76,6 +78,19 @@ impl Cache {
                  );
                  PRAGMA user_version = 1;",
             )?;
+        }
+        if version < 2 {
+            // Version 2: remember whether auto-sync or you set the offset.
+            conn.execute_batch(
+                "ALTER TABLE offsets ADD COLUMN auto INTEGER NOT NULL DEFAULT 0;
+                 PRAGMA user_version = 2;",
+            )?;
+        }
+        if version < 3 {
+            // Version 3: lookups now pass over badly timed lyrics (quality.rs),
+            // so cached ones are forgotten and looked up again.
+            drop_badly_timed(&conn)?;
+            conn.execute_batch("PRAGMA user_version = 3;")?;
         }
         Ok(Cache {
             conn: Mutex::new(conn),
@@ -151,19 +166,78 @@ impl Cache {
             .unwrap_or(0))
     }
 
-    /// Saves the song's sync offset; 0 removes it.
-    pub fn set_offset(&self, key: &str, offset_ms: i64) -> rusqlite::Result<()> {
-        let conn = self.conn();
-        if offset_ms == 0 {
-            conn.execute("DELETE FROM offsets WHERE lyrics_key = ?1", params![key])?;
-        } else {
-            conn.execute(
-                "INSERT OR REPLACE INTO offsets (lyrics_key, offset_ms) VALUES (?1, ?2)",
-                params![key, offset_ms],
-            )?;
-        }
+    /// Who set the song's offset: auto-sync, you, or nobody yet (`None`).
+    pub fn offset_source(&self, key: &str) -> rusqlite::Result<Option<OffsetSource>> {
+        Ok(self
+            .conn()
+            .query_row(
+                "SELECT auto FROM offsets WHERE lyrics_key = ?1",
+                params![key],
+                |row| row.get::<_, i64>(0),
+            )
+            .optional()?
+            .map(|auto| {
+                if auto != 0 {
+                    OffsetSource::Auto
+                } else {
+                    OffsetSource::Manual
+                }
+            }))
+    }
+
+    /// Saves the song's sync offset; `auto` when auto-sync chose it. Your own
+    /// value is kept even when it's 0, so auto-sync then leaves the song alone.
+    pub fn set_offset(&self, key: &str, offset_ms: i64, auto: bool) -> rusqlite::Result<()> {
+        self.conn().execute(
+            "INSERT OR REPLACE INTO offsets (lyrics_key, offset_ms, auto) VALUES (?1, ?2, ?3)",
+            params![key, offset_ms, i64::from(auto)],
+        )?;
         Ok(())
     }
+}
+
+/// Deletes cached synced lyrics whose timing is broken, with any auto-sync
+/// offset measured against them (yours stay), so those songs are looked up
+/// again. Returns how many were dropped.
+fn drop_badly_timed(conn: &Connection) -> rusqlite::Result<usize> {
+    let has_tracks: bool = conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tracks')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !has_tracks {
+        return Ok(0);
+    }
+    let mut broken: Vec<(String, i64)> = Vec::new();
+    {
+        let mut statement = conn.prepare(
+            "SELECT lyrics_key, duration_ms, synced_lrc FROM tracks WHERE synced_lrc IS NOT NULL",
+        )?;
+        let rows = statement.query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })?;
+        for row in rows {
+            let (key, duration_ms, lrc) = row?;
+            if quality::is_broken(&lrc, (duration_ms > 0).then_some(duration_ms)) {
+                broken.push((key, duration_ms));
+            }
+        }
+    }
+    for (key, duration_ms) in &broken {
+        conn.execute(
+            "DELETE FROM tracks WHERE lyrics_key = ?1 AND duration_ms = ?2",
+            params![key, duration_ms],
+        )?;
+        conn.execute(
+            "DELETE FROM offsets WHERE lyrics_key = ?1 AND auto = 1",
+            params![key],
+        )?;
+    }
+    Ok(broken.len())
 }
 
 fn entry_from_row(row: &Row<'_>) -> rusqlite::Result<CacheEntry> {
@@ -202,6 +276,56 @@ mod tests {
             found,
             fetched_at_ms: at,
         }
+    }
+
+    #[test]
+    fn upgrading_forgets_badly_timed_lyrics_and_their_auto_offsets() {
+        // A version-2 cache, as the previous release left it.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE tracks (
+                 lyrics_key TEXT NOT NULL, duration_ms INTEGER NOT NULL DEFAULT 0,
+                 title TEXT NOT NULL, artist TEXT NOT NULL, album TEXT, lrclib_id INTEGER,
+                 synced_lrc TEXT, plain TEXT, instrumental INTEGER NOT NULL DEFAULT 0,
+                 found INTEGER NOT NULL, fetched_at_ms INTEGER NOT NULL,
+                 PRIMARY KEY (lyrics_key, duration_ms));
+             CREATE TABLE offsets (lyrics_key TEXT PRIMARY KEY, offset_ms INTEGER NOT NULL,
+                 auto INTEGER NOT NULL DEFAULT 0);
+             PRAGMA user_version = 2;",
+        )
+        .unwrap();
+        let line = "one two three four five six";
+        let piled = format!(
+            "[00:20.00]{line}\n[04:16.40]{line}\n[04:16.70]{line}\n[04:17.10]{line}\n[04:17.40]{line}"
+        );
+        let insert = |key: &str, lrc: &str| {
+            conn.execute(
+                "INSERT INTO tracks (lyrics_key, duration_ms, title, artist, synced_lrc, found,
+                                     fetched_at_ms)
+                 VALUES (?1, 259300, 'Song', 'Artist', ?2, 1, 0)",
+                params![key, lrc],
+            )
+            .unwrap();
+        };
+        insert("broken", &piled);
+        insert("fine", "[00:04.80]hello there\n[00:11.00]and again");
+        conn.execute_batch(
+            "INSERT INTO offsets VALUES ('broken', 880, 1);
+             INSERT INTO offsets VALUES ('fine', -200, 0);",
+        )
+        .unwrap();
+
+        let cache = Cache::init(conn).unwrap();
+        assert!(cache.get("broken", Some(259_300), 0).unwrap().is_none());
+        assert!(cache.get("fine", Some(259_300), 0).unwrap().is_some());
+        assert_eq!(cache.offset("broken").unwrap(), 0);
+        assert_eq!(cache.offset("fine").unwrap(), -200);
+        // Upgrading again changes nothing.
+        let version: i64 = cache
+            .conn()
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, 3);
     }
 
     #[test]
@@ -255,10 +379,48 @@ mod tests {
     fn offsets_default_to_zero_and_persist() {
         let cache = Cache::open_in_memory().unwrap();
         assert_eq!(cache.offset("k").unwrap(), 0);
-        cache.set_offset("k", -250).unwrap();
+        assert_eq!(cache.offset_source("k").unwrap(), None);
+        cache.set_offset("k", -250, false).unwrap();
         assert_eq!(cache.offset("k").unwrap(), -250);
-        cache.set_offset("k", 0).unwrap();
+        cache.set_offset("k", 0, false).unwrap();
         assert_eq!(cache.offset("k").unwrap(), 0);
+        // A reset to 0 is still your choice.
+        assert_eq!(
+            cache.offset_source("k").unwrap(),
+            Some(OffsetSource::Manual)
+        );
+    }
+
+    #[test]
+    fn remembers_who_set_the_offset() {
+        let cache = Cache::open_in_memory().unwrap();
+        cache.set_offset("k", 420, true).unwrap();
+        assert_eq!(cache.offset("k").unwrap(), 420);
+        assert_eq!(cache.offset_source("k").unwrap(), Some(OffsetSource::Auto));
+        // Your own change replaces it.
+        cache.set_offset("k", 300, false).unwrap();
+        assert_eq!(
+            cache.offset_source("k").unwrap(),
+            Some(OffsetSource::Manual)
+        );
+    }
+
+    #[test]
+    fn upgrades_a_version_1_file() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE offsets (lyrics_key TEXT PRIMARY KEY, offset_ms INTEGER NOT NULL);
+             INSERT INTO offsets VALUES ('old', 1257);
+             PRAGMA user_version = 1;",
+        )
+        .unwrap();
+        let cache = Cache::init(conn).unwrap();
+        assert_eq!(cache.offset("old").unwrap(), 1257);
+        assert_eq!(
+            cache.offset_source("old").unwrap(),
+            Some(OffsetSource::Manual),
+            "your old offsets stay yours"
+        );
     }
 
     #[test]

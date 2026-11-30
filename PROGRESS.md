@@ -115,24 +115,138 @@ Phase plan from PROMPT.md §14. Each phase stops for review.
 - Glows: Drift Wall's was checked against its reference. The other styles'
   palettes get tuned with their scenes in Phase 5.
 
-## Phase 4 · App chrome
+## Phase 4 · App chrome — ✅ approved
 
-- [ ] Top bar, popovers, colour picker, source pill, lock/resync, auto-hide,
-      Stage ↔ Gallery, carousel, grid, persisted settings
-- [ ] Bundle fonts (Nunito, Mulish, Jost, Bodoni Moda, Cascadia Code; OFL)
-- [ ] Tune popover translucency against the references
+- [x] Repo: first git commit (Phases 0–3), app ID
+      `io.github.suganth-s-39.nocturne`, repository URL in the LRCLIB
+      User-Agent (D-043)
+- [x] Saved settings (`tauri-plugin-store`, `%APPDATA%\Nocturne\settings.json`),
+      checked on load (D-044); bundled OFL fonts (D-045)
+- [x] Top bar:
+  - Size · Font · Screen · Colors menu; source pill with each app's own
+    icon and a status dot; Lock and Resync; window buttons
+  - one panel at a time, Esc or a click outside closes it
+  - controls fade after 2.5 s without the mouse moving (D-053)
+- [x] Panels:
+  - Size: 50–200 %, Reset
+  - Font: the seven fonts, each shown in itself
+  - Screen: Window / Full screen, Always on top, Hide controls, Keep the
+    display on (D-051), Match my display (D-037), sync slider for the
+    current song
+  - Colors: Lyrics / Tape label / Past lyrics with the in-app colour picker
+    (square, hue, opacity, hex, recent colours) and Reset colors
+- [x] Source panel: status, Pin / Unpin, Open app (D-047)
+- [x] Gallery (G, or scroll down): live preview with name, description,
+      "Use style", arrows and dots, plus a grid of real mini-renders (D-050)
+- [x] Window size, position and maximized state remembered (D-049)
+- [x] No animation while minimized (D-052)
+- [x] Tests: 87 Rust unit tests (+1 manual icon test) + golden + replay;
+      77 Vitest tests (settings, colour picker, luminance, frame-loop
+      suspension, …); clippy, ESLint, Prettier, typecheck clean
+- [x] Checked in the browser preview: every panel, the colour picker (live
+      colour change, reset), Font switching (Nunito loads and is measured),
+      gallery and cards, auto-hide
+- [x] Checked in the real app:
+  - top bar in WebView2, with Spotify's real icon, green playing dot and pin
+    badge
+  - your toggles (Match my display, Keep the display on) saved to the file
+  - Calculator's icon extracted correctly (manual test)
+- Not verified yet:
+  - CPU while minimized since D-052 (it was half a core before the fix)
+  - window position restored after a restart
+  - Lock, Always on top and Full screen in the real window
+  - the keep-awake request itself (`powercfg /requests` needs an admin
+    console)
+- Waiting for later phases (shown greyed out): Floating window and Pop out
+  (Phase 6), Album art background and Album colors (Phase 7), Clear
+  background (overlay, Phase 6), choosing a monitor (Phase 6)
 
-## Phase 5 · Remaining styles (review after every two)
+## After Phase 4 · Auto-sync — ✅ built, tuning with your songs
 
-- [ ] Lens · Glyph (+ icon map) · Lens Glyph · Terminal · Terminal Glyph ·
-      Branches · Constellation · Web · Thread
+- [x] Listens to what's playing (WASAPI loopback, in memory only) and lines
+      the lyrics up with the singing: locks in a song's offset once it's sure
+      (D-055), then follows drifting sections (D-056)
+- [x] Offsets remember who set them (yours always win; schema version 2)
+- [x] Screen panel: Auto-sync switch, status ("listening", "set by
+      auto-sync", "couldn't tell"), Auto button to hand a song back
+- [x] Tests: FFT and audio features (Rust); alignment on synthetic songs
+      (early, late, already right, faint voice, not enough singing, no voice)
+- [x] Live: locked in on Galway Girl, We Don't Talk Anymore and Counting
+      Stars; you confirmed Galway Girl's start
+- [x] Badly timed LRCLIB entries (your report on "Why This Kolaveri Di?"):
+      the lookup now checks a found entry's timing and keeps searching past
+      a broken one, with an extra round under the main title; the cache
+      (schema version 3) forgot the broken entries it held (D-066); you
+      confirmed the song is in sync now
+- Next: check that following fixes Galway Girl's middle; collect more songs
+  to tune the thresholds
 
-## Phase 6 · Window modes and system integration
+## Phase 5 · Remaining styles (review after every two) — ✅ approved
 
-- [ ] Fullscreen, overlay window, click-through lock, multi-monitor + DPI,
-      tray, global hotkeys, autostart, single instance
+- [x] Lens: stack through a WebGL lens, scroll and pulse per word, title
+      card, ♪ in long breaks (D-058)
+- [x] Glyph: centred stack with icons, white tape box, ghost icon behind the
+      stack, colour-emoji option; word → icon map with base forms and
+      synonyms (D-059)
+- Review stop: Lens + Glyph approved
+- [x] Lens Glyph: Lens with Glyph's icons and white tape box drawn into the
+      texture (D-060)
+- [x] Terminal: lines typed as code at the singing's pace, red block cursor,
+      dimming and blurring history; long lines soft-wrap and lift the stack
+      instead of running off the screen (D-061)
+- Review stop: Lens Glyph + Terminal approved
+- [x] Terminal Glyph: Terminal with an icon before each word that has one
+      (code-highlight colours, or colour emoji) and every third line a
+      `// comment` (D-062)
+- [x] Branches: a wavy line draws itself; each word grows a branch to a
+      labelled node as it's sung, alternating up and down; the view pans to
+      each line and follows the tip on wide ones; title root node, ♪ in long
+      breaks (D-063)
+- Review stop: Terminal Glyph + Branches approved
+- [x] Constellation: each line a constellation of four-point stars traced
+      word by word, labels kept apart and never struck through, the newest
+      star lit; old constellations drift away; twinkling sky (D-064)
+- [x] Web: each line spun as an orb web, one spoke per word, rings as words
+      arrive; an original geometric spider walks to each word's node as it
+      starts; ♪ at the hub in long breaks (D-065)
+- Review stop: Constellation + Web approved
+- [x] Thread: the song as a chat, a bubble per line typing in word by word
+      (the newest word pops), alternating sides or by singer tags, typing
+      dots in pauses, older bubbles scrolling up and fading (D-067)
+- Review stop: Thread approved: all ten styles built
 
-## Phase 7 · Album-match colours and contrast safety
+## Phase 6 · Window modes and system integration — ✅ approved
+
+- [x] Floating window: see-through, always on top, out of the taskbar; card
+      or Clear; drag, resize by the edges, Strip preset; Lock =
+      click-through; remembered per monitor, brought back if its monitor
+      goes; the gallery's pop-out opens it (D-068)
+- [x] Tray icon and menu; the close button hides to the tray (with a
+      one-time note); Start with Windows; one copy at a time (D-069)
+- [x] Global hotkeys with the spec's defaults, rebindable in Screen ▸
+      Shortcuts, clashes and taken keys shown; checked live that Nocturne
+      holds them (D-070)
+- [x] Settings shared between the two windows; full screen on a chosen
+      monitor; animation pauses while the main window is completely covered
+      (D-071)
+- [x] Plugins: single-instance 2.5, autostart 2.7, global-shortcut 2.4, plus
+      Tauri's tray feature (with your OK)
+- [x] Your first look: the floating window works over your desktop. Fixed
+      from it:
+  - the dashed outline now shows only while the pointer is over the window;
+  - the card is solid;
+  - the gallery no longer stutters (D-072);
+  - and, from your second look, it's smooth: scrolled by the GPU, cards drawn
+    after the opening slide, no shadows in the cards, a solid dev HUD.
+    Scrolling runs at 141–142 fps on the Intel GPU (D-072). You confirmed
+    it's smooth on your screen.
+- Lyrics on the Windows lock screen aren't possible: it runs on a separate,
+  secure desktop that apps can't draw on, and Windows 11 keeps it for its
+  own widgets and the media controls.
+- Not yet seen on your screen: the tray, click-through, Start with Windows
+  at a real sign-in, a second monitor
+
+## Phase 7 · Album-match colours and contrast safety — 🚧 in progress
 
 ## ~~Phase 8 · Browser companion for YouTube Music~~ — dropped
 

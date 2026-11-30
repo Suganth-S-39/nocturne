@@ -34,6 +34,8 @@ export interface LyricsPayload {
   plain: string | null;
   /** Your sync offset for this song, ms (+ = lyrics earlier). */
   offsetMs: number;
+  /** Who set it: auto-sync, you, or nobody yet. */
+  offsetSource: "auto" | "manual" | null;
   lrclibId: number | null;
   message: string | null;
 }

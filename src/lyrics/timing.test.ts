@@ -28,6 +28,7 @@ function payload(lines: LrcLine[], extra: Partial<LyricsPayload> = {}): LyricsPa
     lines,
     plain: null,
     offsetMs: 0,
+    offsetSource: null,
     lrclibId: 1,
     message: null,
     ...extra,

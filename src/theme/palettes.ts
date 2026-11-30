@@ -160,6 +160,9 @@ export const TERMINAL_TOKENS = {
   cursor: "#FF2921", // sampled (draft #FF2D2D)
 } as const;
 
+/** Terminal Glyph's icons (when not colour emoji): code-highlight colours. */
+export const TERMINAL_ICON_COLOURS = ["#FF8FB8", "#FFC978", "#79E2C0", "#86CCFF"] as const;
+
 /** Thread style (chat bubbles). */
 export const THREAD_TOKENS = {
   bubbleOut: "#0088FF", // sampled

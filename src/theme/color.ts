@@ -53,6 +53,26 @@ function mixVec(a: Vec2, b: Vec2, t: number): Vec2 {
   return [mix(a[0], b[0], t), mix(a[1], b[1], t)];
 }
 
+/**
+ * Relative luminance (0 black … 1 white) of a CSS colour written as
+ * #RGB, #RRGGBB, #RRGGBBAA or rgb()/rgba(); null for anything else. Alpha is
+ * ignored: it answers "is this a light or a dark colour".
+ */
+export function luminance(css: string): number | null {
+  let rgb: Rgb | null = null;
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(css.trim());
+  if (hex) {
+    const digits = hex[1].length === 3 ? [...hex[1]].map((d) => d + d).join("") : hex[1];
+    rgb = hexToRgb(`#${digits.slice(0, 6)}`);
+  } else {
+    const fn = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(css.trim());
+    if (fn) rgb = [Number(fn[1]) / 255, Number(fn[2]) / 255, Number(fn[3]) / 255];
+  }
+  if (!rgb) return null;
+  const [r, g, b] = rgb.map(srgbToLinear);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 /** A palette as the shader uses it: linear colours plus blob positions. */
 export interface ShaderPalette {
   base: Rgb;

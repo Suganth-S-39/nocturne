@@ -1,0 +1,39 @@
+/* Bundled fonts (SIL Open Font License; texts in src/assets/fonts/licenses).
+   Variable fonts, so every weight comes from one file. Cascadia Code is the
+   Terminal styles' face; bundling it keeps them the same on Windows 10,
+   which doesn't ship it. */
+
+@font-face {
+  font-family: "Nunito";
+  src: url("../assets/fonts/Nunito-Variable.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Mulish";
+  src: url("../assets/fonts/Mulish-Variable.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Jost";
+  src: url("../assets/fonts/Jost-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("../assets/fonts/BodoniModa-Variable.ttf") format("truetype");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Cascadia Code";
+  src: url("../assets/fonts/CascadiaCode-Variable.ttf") format("truetype");
+  font-weight: 200 700;
+  font-display: swap;
+}

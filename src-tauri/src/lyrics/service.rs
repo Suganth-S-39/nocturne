@@ -23,6 +23,7 @@ use super::normalize;
 use super::overrides::{self, Overrides};
 use super::payload::{
     LYRICS_LOADED, LYRICS_NOTICE, LyricsNotice, LyricsPayload, LyricsSource, LyricsStatus,
+    OffsetSource,
 };
 use crate::media::events::TrackInfo;
 use crate::media::source::TrackCategory;
@@ -126,10 +127,11 @@ impl LyricsHandle {
         }
     }
 
-    /// Saves a song's sync offset (+ = lyrics earlier).
-    pub fn set_offset(&self, lyrics_key: &str, offset_ms: i64) {
+    /// Saves a song's sync offset (+ = lyrics earlier); `auto` when auto-sync
+    /// set it rather than you.
+    pub fn set_offset(&self, lyrics_key: &str, offset_ms: i64, auto: bool) {
         let offset = offset_ms.clamp(-MAX_OFFSET_MS, MAX_OFFSET_MS);
-        if let Err(error) = self.inner.cache.set_offset(lyrics_key, offset) {
+        if let Err(error) = self.inner.cache.set_offset(lyrics_key, offset, auto) {
             log(&format!("couldn't save offset: {error}"));
         }
         let mut state = self.inner.lock();
@@ -139,6 +141,11 @@ impl LyricsHandle {
             .filter(|p| p.lyrics_key == lyrics_key)
         {
             payload.offset_ms = offset;
+            payload.offset_source = Some(if auto {
+                OffsetSource::Auto
+            } else {
+                OffsetSource::Manual
+            });
         }
     }
 
@@ -210,11 +217,15 @@ impl Inner {
 
     /// Sends a result, unless a newer track has taken over meanwhile. Emits
     /// under the lock so events leave in the order they were decided.
-    fn publish(&self, generation: u64, payload: LyricsPayload) {
+    fn publish(&self, generation: u64, mut payload: LyricsPayload) {
         let mut state = self.lock();
         if state.generation != generation {
             return;
         }
+        payload.offset_source = self
+            .cache
+            .offset_source(&payload.lyrics_key)
+            .unwrap_or(None);
         log(&format!(
             "{:?}{} for track {}",
             payload.status,

@@ -35,6 +35,16 @@ pub enum LyricsSource {
     Cache,
 }
 
+/// Who set a song's sync offset.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OffsetSource {
+    /// Auto-sync, from the audio.
+    Auto,
+    /// You (auto-sync then leaves the song alone).
+    Manual,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LyricsPayload {
@@ -50,6 +60,8 @@ pub struct LyricsPayload {
     pub plain: Option<String>,
     /// Your sync offset for this song, in ms (+ = lyrics earlier).
     pub offset_ms: i64,
+    /// Who chose that offset: auto-sync, you, or nobody yet (null).
+    pub offset_source: Option<OffsetSource>,
     pub lrclib_id: Option<i64>,
     pub message: Option<String>,
 }
@@ -65,6 +77,7 @@ impl LyricsPayload {
             lines: Vec::new(),
             plain: None,
             offset_ms,
+            offset_source: None,
             lrclib_id: None,
             message: None,
         }

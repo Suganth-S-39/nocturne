@@ -1,0 +1,132 @@
+/* Constellation (PROMPT.md §10.9): four-point stars joined by thin lines,
+   labels in the lyric font, a faintly twinkling sky behind. Colours arrive as
+   --cn-* properties on .cn; each constellation's label size as --cn-size. */
+
+.cn {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--cn-primary, #f2f2f4);
+}
+
+/* The sky: three layers of tiny stars, each fading in and out on its own
+   period, so the stars seem to twinkle at different times. */
+.cn__sky,
+.cn__sky-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cn__sky-layer {
+  opacity: 0.55;
+  animation: cn-twinkle 3.1s ease-in-out infinite alternate;
+  will-change: opacity;
+}
+
+.cn__sky-layer.is-2 {
+  animation-duration: 4.3s;
+  animation-delay: -1.7s;
+}
+
+.cn__sky-layer.is-3 {
+  animation-duration: 5.9s;
+  animation-delay: -3.2s;
+}
+
+.cn.is-paused .cn__sky-layer {
+  animation-play-state: paused;
+}
+
+.cn.is-still .cn__sky-layer {
+  animation: none;
+}
+
+@keyframes cn-twinkle {
+  from {
+    opacity: 0.2;
+  }
+
+  to {
+    opacity: 0.85;
+  }
+}
+
+.cn__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cn__trace {
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+.cn__star {
+  fill: currentColor;
+}
+
+.cn__ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.cn__labels,
+.cn__group-labels {
+  position: absolute;
+  inset: 0;
+}
+
+.cn__group-labels {
+  will-change: transform, opacity;
+}
+
+/* Placed by the star (left/top), then centred under or above it. */
+.cn__label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: var(--cn-label-max, 70vw);
+  font-family: var(--cn-font);
+  font-size: var(--cn-size, 24px);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--cn-primary, #f2f2f4);
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.35);
+}
+
+.cn__label.is-below {
+  transform: translate(-50%, 0) scale(var(--cn-scale, 1));
+  transform-origin: 50% 0;
+}
+
+.cn__label.is-above {
+  transform: translate(-50%, -100%) scale(var(--cn-scale, 1));
+  transform-origin: 50% 100%;
+}
+
+.cn__label.is-active {
+  font-weight: 700;
+}
+
+.cn__text,
+.cn__sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cn__sub {
+  font-size: 0.75em;
+  color: var(--cn-secondary, rgb(242 242 244 / 0.45));
+}

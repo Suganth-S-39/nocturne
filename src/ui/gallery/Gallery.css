@@ -1,0 +1,317 @@
+/* The gallery: a scrolling sheet over the stage. Its first screen is
+   transparent (the stage shows through as the hero), then the grid sits on
+   black. The stage itself shrinks to the hero's height (App.css). */
+
+.gallery {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  animation: gallery-in 300ms ease;
+  /* Scrolled by the GPU. Without this hint Chromium keeps a see-through
+     scroller (the preview shows through the top) as part of the page at a
+     125 % display scale, to keep subpixel text, and repaints everything
+     visible on every frame of a scroll: ~350 tiles per scroll down to the
+     cards, the main cause of the stutter. Text in the gallery is smoothed
+     in greyscale instead. */
+  will-change: scroll-position;
+}
+
+@keyframes gallery-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.gallery__hero {
+  position: relative;
+  height: var(--hero-height);
+  /* Fades the preview into the black below. */
+  background: linear-gradient(to bottom, transparent 62%, #000 100%);
+}
+
+.gallery__chevron {
+  position: absolute;
+  top: 46%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 64px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+}
+
+.gallery__chevron svg {
+  width: 28px;
+  height: 28px;
+}
+
+.gallery__chevron:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.gallery__chevron--left {
+  left: 12px;
+}
+
+.gallery__chevron--right {
+  right: 12px;
+}
+
+.gallery__info {
+  position: absolute;
+  left: clamp(24px, 5vw, 64px);
+  bottom: 52px;
+  max-width: min(520px, 60%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gallery__category {
+  font-size: 13px;
+  color: var(--chrome-text-muted);
+}
+
+.gallery__name {
+  margin: 0;
+  font: 400 clamp(36px, 5.5vh, 56px) / 1.05 var(--font-serif);
+  color: #fff;
+}
+
+.gallery__description {
+  margin: 4px 0 10px;
+  font-size: 15px;
+  color: rgba(242, 242, 244, 0.75);
+}
+
+.gallery__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gallery__use {
+  padding: 11px 26px;
+  font-size: 15px;
+}
+
+.gallery__use:disabled {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--chrome-text);
+}
+
+.gallery__popout {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 50%;
+  background: var(--chrome-pill-bg);
+  color: var(--chrome-text);
+}
+
+.gallery__popout:disabled {
+  opacity: 0.45;
+}
+
+.gallery__dots {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  display: flex;
+  gap: 4px;
+  transform: translateX(-50%);
+}
+
+.gallery__dot {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.gallery__dot::after {
+  content: "";
+  display: block;
+  width: 7px;
+  height: 7px;
+  margin: auto;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.gallery__dot.is-active::after {
+  background: #fff;
+}
+
+.gallery__all {
+  min-height: calc(100% - var(--hero-height));
+  padding: 24px clamp(24px, 4vw, 52px) 48px;
+  background: #000;
+}
+
+.gallery__heading {
+  margin: 0 0 18px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* While you scroll (Gallery.tsx), the cards don't react to the pointer
+   passing over them: none lifts, becomes a GPU layer or starts playing in
+   passing. The gallery itself still takes the wheel. */
+.gallery[data-scrolling] .gallery__all {
+  pointer-events: none;
+}
+
+.gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px 22px;
+}
+
+@media (max-width: 900px) {
+  .gallery__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- Cards ------------------------------------------------------------ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--chrome-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card__art {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: 18px;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition:
+    outline-color 150ms ease,
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The card under the pointer is its own GPU layer: its lift is moved by the
+   GPU, and while it plays it redraws only itself, not the grid around it.
+   The other cards stay part of the grid's layer. */
+.card:hover .card__art {
+  transform: translateY(-2px);
+  will-change: transform;
+}
+
+.card.is-previewed .card__art {
+  outline-color: rgba(255, 255, 255, 0.35);
+}
+
+.card.is-in-use .card__art {
+  outline-color: #fff;
+}
+
+/* The scene, rendered at 960×600 and scaled to the card (StyleCard.tsx). */
+.card__scene {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 960px;
+  height: 600px;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* A card is a still picture until you hover it, so it's drawn as one flat
+   layer: no per-word GPU layers and no endless animations (the full-window
+   stage needs those; ten small previews don't, and they made scrolling
+   through the gallery stutter). */
+.card__scene * {
+  will-change: auto !important;
+}
+
+/* Where card scenes wait between visits (cardScenes.ts): off screen and never
+   painted, but laid out, so they're ready the moment a card takes one. */
+.card-holder {
+  position: fixed;
+  left: -20000px;
+  top: 0;
+  width: 960px;
+  height: 600px;
+  visibility: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.card__scene * {
+  animation: none !important;
+  transition: none !important;
+  /* The soft shadows behind the lyrics (24 px blurs on the full stage) are
+     a few pixels of haze at a card's size, but they were the slowest thing
+     in the gallery to draw: 4–10 ms per label on integrated graphics, long
+     enough to drop frames as a card came into view. */
+  text-shadow: none !important;
+}
+
+.card__scene .glyph__icon {
+  filter: none !important;
+}
+
+/* Fine grain, like the full background (plain blending: an overlay blend
+   made every card its own GPU surface). */
+.card__grain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.2 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+.card__chip {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 3px 10px;
+  border-radius: var(--chrome-radius-pill);
+  background: #fff;
+  color: #111114;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.card__chip--muted {
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--chrome-text);
+}
+
+.card__name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.card__category {
+  font-size: 13px;
+  color: var(--chrome-text-muted);
+}

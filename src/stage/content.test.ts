@@ -27,6 +27,7 @@ function payload(status: LyricsPayload["status"], trackKey = "t1"): LyricsPayloa
     lines: [],
     plain: null,
     offsetMs: 0,
+    offsetSource: null,
     lrclibId: null,
     message: null,
   };

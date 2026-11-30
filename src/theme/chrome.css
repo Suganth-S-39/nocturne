@@ -3,7 +3,12 @@
    src/theme/palettes.ts because the user can override them. */
 
 :root {
-  --chrome-popover-bg: rgba(28, 28, 31, 0.92);
+  --chrome-popover-bg: rgba(
+    26,
+    26,
+    30,
+    0.74
+  ); /* more see-through than the draft 0.92, like the references */
   --chrome-popover-blur: 24px;
   --chrome-border: rgba(255, 255, 255, 0.08);
   --chrome-radius-panel: 18px;
@@ -14,5 +19,6 @@
   --chrome-text-muted: rgba(242, 242, 244, 0.6);
   --chrome-close-hover: #c42b1c;
 
-  --titlebar-height: 36px;
+  --titlebar-height: 36px; /* the window buttons */
+  --topbar-height: 56px; /* the whole top bar, pills included */
 }

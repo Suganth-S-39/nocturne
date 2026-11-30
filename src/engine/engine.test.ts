@@ -1,10 +1,39 @@
 // Tests for the engine primitives: easing curves, stable hashing, the demo,
 // and the frame pacing on high-refresh screens.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEMO_LOOP_MS, demoDoc, demoTime } from "./demo";
 import { clamp01, cubicBezier, easeEnter, easeExit, progress, smoothstep } from "./easing";
-import { refreshesPerUpdate } from "./frameLoop";
+import { onFrame, refreshesPerUpdate, setSuspended } from "./frameLoop";
 import { hash32, random01, randomIn } from "./hash";
+
+describe("frame loop suspension", () => {
+  afterEach(() => {
+    setSuspended(false);
+    vi.unstubAllGlobals();
+  });
+
+  it("asks for no frames while suspended and resumes afterwards", () => {
+    const pending = new Set<number>();
+    let next = 1;
+    vi.stubGlobal("requestAnimationFrame", () => {
+      pending.add(next);
+      return next++;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => pending.delete(id));
+
+    const stop = onFrame(() => {});
+    expect(pending.size).toBe(1);
+    setSuspended(true);
+    expect(pending.size).toBe(0); // the requested frame was cancelled
+    const second = onFrame(() => {});
+    expect(pending.size).toBe(0); // a new listener doesn't wake it either
+    setSuspended(false);
+    expect(pending.size).toBe(1);
+    stop();
+    second();
+    expect(pending.size).toBe(0);
+  });
+});
 
 describe("refreshesPerUpdate", () => {
   it("keeps updates at 60 fps or more, evenly spaced", () => {

@@ -1,0 +1,89 @@
+/* Terminal (PROMPT.md §10.5): code-coloured monospace lines, a red block
+   cursor, history above. Colours arrive as --term-* properties on .term. */
+
+.term {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.term__stack {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* A line, soft-wrapped into rows, centred on its widest row (--cols). */
+.term__block {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(calc(var(--cols, 0) * -0.5ch), var(--y, 0));
+  text-shadow: 0 0 18px rgb(140 166 255 / 0.18);
+}
+
+.term__block:not(.is-current) {
+  font-size: 0.82em;
+}
+
+.term__row {
+  min-height: 1.2em;
+  white-space: pre;
+  line-height: 1.2;
+}
+
+.term__word {
+  color: var(--term-fg);
+}
+
+.term__punct {
+  color: var(--term-punct);
+}
+
+.term__comment,
+.term__block.is-comment .term__word,
+.term__block.is-comment .term__punct {
+  color: var(--term-comment);
+}
+
+/* Terminal Glyph: an icon in a cell two characters wide, before its word. */
+.term__icon {
+  position: relative;
+  display: inline-block;
+  width: 2ch;
+  height: 1em;
+  vertical-align: -0.12em;
+}
+
+.term__icon-art {
+  position: absolute;
+  left: 0.04em;
+  top: 0;
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+}
+
+.term__icon-art.is-emoji {
+  width: auto;
+  height: auto;
+  top: -0.02em;
+  font-family: "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+  font-size: 0.9em;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+/* The block cursor: one character wide, glowing a little. */
+.term__cursor {
+  display: inline-block;
+  width: 1ch;
+  height: 1.12em;
+  margin-left: 0.06em;
+  vertical-align: -0.2em;
+  background: var(--term-cursor);
+  box-shadow: 0 0 18px rgb(255 41 33 / 0.45);
+}

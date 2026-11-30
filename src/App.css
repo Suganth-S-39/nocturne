@@ -1,6 +1,33 @@
-/* Root layout: the stage fills the window; chrome floats above it. */
+/* Root layout: the stage fills the window; chrome floats above it. In the
+   gallery, the stage slides up to centre in the hero at the top and the
+   style grid scrolls over the black below. */
 
 .app {
+  --hero-height: 70vh;
   position: relative;
   height: 100%;
+}
+
+/* In the gallery the stage slides up to centre in the preview, instead of
+   shrinking to it: a resize makes the style lay everything out again, a slide
+   is just moved by the GPU. */
+.stage__host {
+  transition: transform 350ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app.is-gallery .stage__host {
+  transform: translateY(calc((var(--hero-height) - 100%) / 2));
+}
+
+.app.is-gallery .stage__hint,
+.app.is-gallery .stage__tag {
+  display: none;
+}
+
+/* In the gallery everything under the top bar moves as you scroll, so its
+   frosted-glass blur would be redrawn every frame; over the gallery's black
+   a solid pill looks the same and costs nothing. */
+.app.is-gallery .pill {
+  backdrop-filter: none;
+  background: rgba(30, 30, 34, 0.94);
 }

@@ -5,6 +5,7 @@ import {
   hexToRgb,
   linearToHex,
   linearToSrgb,
+  luminance,
   mixShaderPalettes,
   shaderPalette,
   srgbToLinear,
@@ -27,6 +28,17 @@ describe("colour conversions", () => {
 
   it("puts mid-grey well below half in linear light", () => {
     expect(srgbToLinear(0.5)).toBeCloseTo(0.214, 3);
+  });
+});
+
+describe("luminance", () => {
+  it("reads hex and rgb() colours", () => {
+    expect(luminance("#FFFFFF")).toBeCloseTo(1, 6);
+    expect(luminance("#000")).toBe(0);
+    expect(luminance("#FFFFFF80")).toBeCloseTo(1, 6);
+    expect(luminance("rgba(255, 255, 255, 0.72)")).toBeCloseTo(1, 6);
+    expect(luminance("rgb(0 0 0)")).toBe(0);
+    expect(luminance("tomato")).toBeNull();
   });
 });
 

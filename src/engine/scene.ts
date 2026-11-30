@@ -32,6 +32,9 @@ export interface TrackMeta {
   demo?: boolean;
 }
 
+/** Icons beside words: Phosphor's white glyphs, or colour emoji. */
+export type IconStyle = "glyph" | "emoji";
+
 export interface SceneOptions {
   /** Lyric font stack, script fallbacks included (a plain CSS value, no var()). */
   fontFamily: string;
@@ -39,6 +42,7 @@ export interface SceneOptions {
   sizeScale: number;
   /** Windows "animation effects off": fades only, no 3D. */
   reducedMotion: boolean;
+  iconStyle: IconStyle;
 }
 
 export interface SceneContext extends SceneOptions {

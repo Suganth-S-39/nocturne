@@ -1,0 +1,142 @@
+/* Thread (PROMPT.md §10.10): a generic chat look. Colours arrive as --th-*
+   properties on .thread; sizes as --th-size, --th-line and the paddings
+   (the layout uses the same numbers to break rows and stack bubbles). */
+
+.thread {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  font-family: var(--th-font);
+  font-size: var(--th-size, 22px);
+  font-weight: 500;
+}
+
+.thread__item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform, opacity;
+}
+
+/* A bubble: the body (colour, rounded, clips words while it grows) plus the
+   tail just outside its lower corner. */
+.thread__body {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: var(--th-pad-y) var(--th-pad-x);
+  border-radius: calc(var(--th-size, 22px) * 1.05);
+  background: var(--th-in);
+  color: var(--th-text);
+  line-height: var(--th-line);
+}
+
+.thread__item.is-out .thread__body {
+  background: var(--th-out);
+}
+
+.thread__item.is-in.has-tail .thread__body {
+  border-bottom-left-radius: calc(var(--th-size, 22px) * 0.3);
+}
+
+.thread__item.is-out.has-tail .thread__body {
+  border-bottom-right-radius: calc(var(--th-size, 22px) * 0.3);
+}
+
+.thread__row {
+  white-space: pre;
+}
+
+/* The newest word pops from its own bottom-left corner. */
+.thread__new {
+  display: inline-block;
+  transform-origin: 0 85%;
+}
+
+.thread__tail {
+  position: absolute;
+  bottom: 0;
+  width: calc(var(--th-size, 22px) * 0.62);
+  height: calc(var(--th-size, 22px) * 0.62);
+  fill: var(--th-in);
+  visibility: hidden;
+}
+
+.thread__item.has-tail .thread__tail {
+  visibility: visible;
+}
+
+.thread__item.is-in .thread__tail {
+  left: calc(var(--th-size, 22px) * -0.2);
+}
+
+.thread__item.is-out .thread__tail {
+  right: calc(var(--th-size, 22px) * -0.2);
+  fill: var(--th-out);
+  transform: scaleX(-1);
+}
+
+/* Typing dots: three dots bouncing in turn inside a short bubble. */
+.thread__typing .thread__body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28em;
+  padding: 0;
+}
+
+.thread__dot {
+  width: 0.36em;
+  height: 0.36em;
+  border-radius: 50%;
+  background: var(--th-text);
+  opacity: 0.45;
+}
+
+/* The header: the song (not in demo mode) over "Today HH:MM", centred. */
+.thread__header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 0.6em;
+  box-sizing: border-box;
+  color: var(--th-secondary);
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.35);
+  white-space: nowrap;
+}
+
+.thread__title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.78em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.thread__stamp {
+  font-size: 0.64em;
+  line-height: 1.3;
+}
+
+/* Without lyrics: the message, centred under the header. */
+.thread__note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--th-secondary);
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.35);
+}
+
+.thread__note-text {
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.thread__note-hint {
+  font-size: 0.7em;
+}

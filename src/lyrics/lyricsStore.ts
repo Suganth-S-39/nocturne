@@ -77,21 +77,36 @@ class LyricsStore {
     if (line) this.setOffset(line.start - songPositionMs);
   }
 
-  /** Applies and saves the song's offset (+ = lyrics earlier). */
-  setOffset(offsetMs: number): void {
+  /**
+   * Applies and saves the song's offset (+ = lyrics earlier). `auto`: chosen
+   * by auto-sync; otherwise it's yours, and auto-sync leaves the song alone.
+   * `live`: a passing correction while auto-sync follows the song (neither
+   * saved nor announced).
+   */
+  setOffset(
+    offsetMs: number,
+    { auto = false, live = false }: { auto?: boolean; live?: boolean } = {},
+  ): void {
     const { doc, payload } = this.state;
     if (!doc || !payload) return;
     const offset = Math.round(Math.min(MAX_OFFSET_MS, Math.max(-MAX_OFFSET_MS, offsetMs)));
-    const message =
-      offset === 0
+    const signed = `${offset > 0 ? "+" : ""}${offset} ms`;
+    const message = auto
+      ? `Lyrics synced automatically (${signed})`
+      : offset === 0
         ? "Sync offset reset"
-        : `Sync offset ${offset > 0 ? "+" : ""}${offset} ms (lyrics ${offset > 0 ? "earlier" : "later"})`;
+        : `Sync offset ${signed} (lyrics ${offset > 0 ? "earlier" : "later"})`;
+    const offsetSource = auto ? "auto" : "manual";
+    if (live) {
+      this.set({ doc: { ...doc, offsetMs: offset } });
+      return;
+    }
     this.set({
       doc: { ...doc, offsetMs: offset },
-      payload: { ...payload, offsetMs: offset },
+      payload: { ...payload, offsetMs: offset, offsetSource },
       notice: { message, isError: false, at: Date.now() },
     });
-    void invoke("lyrics_set_offset", { lyricsKey: doc.lyricsKey, offsetMs: offset });
+    void invoke("lyrics_set_offset", { lyricsKey: doc.lyricsKey, offsetMs: offset, auto });
   }
 
   /** Looks the song up again, skipping the cache. */
@@ -101,6 +116,11 @@ class LyricsStore {
 
   dismissNotice(): void {
     this.set({ notice: null });
+  }
+
+  /** A short notice at the top of the window (shown by the Toast). */
+  showNotice(message: string, isError = false): void {
+    this.set({ notice: { message, isError, at: Date.now() } });
   }
 
   private accept(payload: LyricsPayload): void {

@@ -68,5 +68,5 @@
 /* "Unsynced": top left, under the title bar. */
 .stage__tag {
   left: 16px;
-  top: calc(var(--titlebar-height) + 8px);
+  top: calc(var(--topbar-height) + 8px);
 }

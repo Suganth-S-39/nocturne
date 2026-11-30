@@ -10,8 +10,10 @@
   padding: 10px 12px 12px;
   border: 1px solid var(--chrome-border);
   border-radius: 12px;
-  background: rgba(12, 12, 16, 0.78);
-  backdrop-filter: blur(12px);
+  /* Solid, not frosted: a blur behind it had to be redrawn on every frame
+     the stage or the gallery moved underneath, and on integrated graphics
+     that alone dropped up to 15 % of the gallery's frames. */
+  background: rgba(12, 12, 16, 0.92);
   color: var(--chrome-text);
   font: 12px/1.5 var(--font-mono);
   user-select: text;

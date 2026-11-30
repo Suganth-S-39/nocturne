@@ -1,5 +1,6 @@
-// Style identifiers in gallery order (PROMPT.md §10) and their display
-// names. scenes/registry.ts maps each id to its Scene implementation.
+// Style identifiers in gallery order and their display names. The order is
+// PROMPT.md §10's, except that Constellation comes before Web (your call, and
+// the Phase 5 build order). scenes/registry.ts maps each id to its Scene.
 
 export const STYLE_IDS = [
   "driftWall",
@@ -9,8 +10,8 @@ export const STYLE_IDS = [
   "terminal",
   "terminalGlyph",
   "branches",
-  "web",
   "constellation",
+  "web",
   "thread",
 ] as const;
 

@@ -60,6 +60,12 @@ impl MediaHandle {
         self.state.read().map(|s| s.clone()).unwrap_or_default()
     }
 
+    /// The live state itself, for readers on other threads (auto-sync maps
+    /// audio times to song positions with it).
+    pub fn shared(&self) -> Arc<RwLock<MediaState>> {
+        self.state.clone()
+    }
+
     pub fn send(&self, msg: Msg) {
         let _ = self.tx.send(msg);
     }

@@ -38,6 +38,22 @@ pub fn clean_title(title: &str, artist: &str) -> String {
     }
 }
 
+/// The main title, before a " - " subtitle that [`clean_title`] keeps
+/// ("Song - The Something Mix" → "Song"): LRCLIB often files such songs
+/// under the plain title. Only for searching; the length check keeps other
+/// versions out.
+pub fn base_title(title: &str, artist: &str) -> String {
+    let clean = clean_title(title, artist);
+    let cut = [" - ", " – ", " — "]
+        .iter()
+        .filter_map(|dash| clean.find(dash))
+        .min();
+    match cut {
+        Some(i) if !clean[..i].trim().is_empty() => clean[..i].trim().to_owned(),
+        _ => clean,
+    }
+}
+
 /// The artist without YouTube's " - Topic" channel suffix.
 pub fn clean_artist(artist: &str) -> String {
     let text = collapse_spaces(&artist.nfkc().collect::<String>());
@@ -553,5 +569,36 @@ mod tests {
         );
         assert_eq!(credited_artists("Lil Nas X"), vec!["Lil Nas X"]);
         assert_eq!(credited_artists("Coldplay - Topic"), vec!["Coldplay"]);
+    }
+
+    #[test]
+    fn base_titles_drop_a_dash_subtitle() {
+        assert_eq!(
+            base_title("Neon Rivers - The Midnight Mix", "Someone"),
+            "Neon Rivers"
+        );
+        assert_eq!(
+            base_title("Neon Rivers? – Soup Version", "Someone"),
+            "Neon Rivers?"
+        );
+        // Nothing to drop, or nothing before the dash: the clean title.
+        assert_eq!(base_title("Hold On", "Justin Bieber"), "Hold On");
+        assert_eq!(
+            base_title("- Intro", "Someone"),
+            clean_title("- Intro", "Someone")
+        );
+        // The main title matches the plain-titled entry; the full one doesn't.
+        assert!(titles_match(
+            "Neon Rivers",
+            "Someone",
+            &base_title("Neon Rivers - The Midnight Mix Of Love", "Someone"),
+            "Someone"
+        ));
+        assert!(!titles_match(
+            "Neon Rivers",
+            "Someone",
+            "Neon Rivers - The Midnight Mix Of Love",
+            "Someone"
+        ));
     }
 }

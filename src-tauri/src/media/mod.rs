@@ -14,6 +14,7 @@ pub mod clock;
 pub mod commands;
 pub mod events;
 pub mod gsmtc;
+pub mod icon;
 pub mod picker;
 pub mod service;
 pub mod settle;

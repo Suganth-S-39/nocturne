@@ -9,6 +9,7 @@
 // refresh, whichever keeps it at 60 fps or more: 72 fps on a 144 Hz screen,
 // 60 on 120 Hz or 240 Hz. Slow kinetic text gains little from more, while
 // every update costs the GPU a full redraw; even spacing keeps motion smooth.
+// The "Match my display" setting turns this off (every refresh).
 
 import { playbackClock } from "./playback";
 
@@ -31,14 +32,38 @@ let handle = 0;
 let refreshMs = TARGET_INTERVAL_MS;
 let lastRefresh: number | null = null;
 let refreshCount = 0;
+let matchDisplay = false;
+let suspended = false;
 
 /** How many screen refreshes per update for a refresh interval (pure, tested). */
 export function refreshesPerUpdate(intervalMs: number): number {
   return Math.max(1, Math.floor(TARGET_INTERVAL_MS / intervalMs + 0.1));
 }
 
+/** true: update on every screen refresh, however fast the screen is. */
+export function setMatchDisplay(match: boolean): void {
+  matchDisplay = match;
+}
+
+/**
+ * Stops all frames while the window can't be seen (minimized), and restarts
+ * them after. WebView2 keeps running animation frames for a minimized Tauri
+ * window, so the app tells the loop itself (useChrome.ts).
+ */
+export function setSuspended(value: boolean): void {
+  if (value === suspended) return;
+  suspended = value;
+  if (suspended && handle !== 0) {
+    cancelAnimationFrame(handle);
+    handle = 0;
+  } else if (!suspended && handle === 0 && listeners.size > 0) {
+    lastRefresh = null;
+    handle = requestAnimationFrame(loop);
+  }
+}
+
 function loop(now: number): void {
-  handle = requestAnimationFrame(loop);
+  handle = suspended ? 0 : requestAnimationFrame(loop);
   if (lastRefresh !== null) {
     // Missed refreshes show up as double gaps: cap them so they don't skew it.
     const gap = Math.min(now - lastRefresh, refreshMs * 1.5);
@@ -46,16 +71,21 @@ function loop(now: number): void {
   }
   lastRefresh = now;
   refreshCount += 1;
-  if (refreshCount % refreshesPerUpdate(refreshMs) !== 0) return;
+  if (!matchDisplay && refreshCount % refreshesPerUpdate(refreshMs) !== 0) return;
   const frame: Frame = { now, positionMs: playbackClock.tick(now) };
   for (const listener of listeners) listener(frame);
   for (const observer of observers) observer(frame);
 }
 
+/** The screen's refresh rate as measured by the loop, in Hz (dev HUD). */
+export function displayRefreshHz(): number {
+  return Math.round(1000 / refreshMs);
+}
+
 /** Calls `listener` every frame until the returned function is called. */
 export function onFrame(listener: FrameListener): () => void {
   listeners.add(listener);
-  if (handle === 0) {
+  if (handle === 0 && !suspended) {
     lastRefresh = null;
     handle = requestAnimationFrame(loop);
   }

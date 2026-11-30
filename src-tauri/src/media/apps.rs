@@ -1,7 +1,7 @@
 //! The name Windows shows for an app id (AUMID), resolved through the Start
 //! menu's apps folder (`shell:AppsFolder\<AUMID>`). Works for Store apps and
-//! installed web apps; plain `.exe` ids usually have no entry. Phase 4 will
-//! take the apps' icons from the same place, so no brand logos are bundled.
+//! installed web apps; plain `.exe` ids usually have no entry. The apps'
+//! icons come from the same place (icon.rs), so no brand logos are bundled.
 //!
 //! Needs COM initialised on the calling thread.
 

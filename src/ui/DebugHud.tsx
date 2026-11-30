@@ -1,19 +1,24 @@
 // Debug HUD (PROMPT.md §13): what the app knows about playback and lyrics
 // right now. Toggle with Ctrl+Shift+H; dev builds show it by default.
 // Slow-changing fields render through React when the state changes. The
-// position, snapshot age and FPS are written straight into the DOM from the
-// shared frame loop, so nothing re-renders 60 times a second.
+// position, snapshot age and frame rate are written straight into the DOM
+// from the shared frame loop, about 20 times a second: readable, and the
+// HUD costs next to nothing to redraw.
 import { useEffect, useRef, useState } from "react";
-import { onFrame } from "../engine/frameLoop";
+import { displayRefreshHz, onFrame } from "../engine/frameLoop";
 import { lyricsStore, useLyricsState } from "../lyrics/lyricsStore";
 import { mediaStore, useMediaState } from "../media/mediaStore";
+import { useAutoSync } from "../sync/autoSync";
 import "./DebugHud.css";
 
 const LYRICS_SOURCES = { lrclib: "LRCLIB", cache: "cache", local: "your file" } as const;
+/** How often the live fields (position, snapshot age) are rewritten. */
+const LIVE_FIELDS_MS = 50;
 
 export function DebugHud() {
   const { track, playback, sources } = useMediaState();
   const lyrics = useLyricsState();
+  const auto = useAutoSync();
   const [visible, setVisible] = useState(import.meta.env.DEV);
   const positionRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -38,7 +43,21 @@ export function DebugHud() {
     if (!visible) return;
     let frames = 0;
     let windowStart = performance.now();
+    let lastWrite = -Infinity;
     return onFrame(({ now, positionMs }) => {
+      frames += 1;
+      if (now - windowStart >= 500) {
+        if (fpsRef.current) {
+          // The lyrics' update rate (72 on a 144 Hz screen unless "Match my
+          // display" is on, D-037) next to the screen's own refresh rate.
+          const updates = Math.round((frames * 1000) / (now - windowStart));
+          fpsRef.current.textContent = `${updates} lyrics · screen ${displayRefreshHz()} Hz`;
+        }
+        frames = 0;
+        windowStart = now;
+      }
+      if (now - lastWrite < LIVE_FIELDS_MS) return;
+      lastWrite = now;
       if (positionRef.current) positionRef.current.textContent = formatMs(positionMs);
       if (barRef.current) {
         const progress = durationMs ? Math.min(1, positionMs / durationMs) : 0;
@@ -49,14 +68,6 @@ export function DebugHud() {
           lastSnapshotMs === null
             ? "none yet"
             : `${((Date.now() - lastSnapshotMs) / 1000).toFixed(1)} s ago`;
-      }
-      frames += 1;
-      if (now - windowStart >= 500) {
-        if (fpsRef.current) {
-          fpsRef.current.textContent = String(Math.round((frames * 1000) / (now - windowStart)));
-        }
-        frames = 0;
-        windowStart = now;
       }
     });
   }, [visible, durationMs, lastSnapshotMs]);
@@ -122,6 +133,18 @@ export function DebugHud() {
         <dd>{playback ? `${playback.quality} · ${status} · x${playback.rate.toFixed(2)}` : "-"}</dd>
         <dt>offset</dt>
         <dd>{doc ? `${doc.offsetMs > 0 ? "+" : ""}${doc.offsetMs} ms` : "-"}</dd>
+        <dt>auto-sync</dt>
+        <dd>
+          {auto.status}
+          {auto.estimate && (
+            <span className="hud__dim">
+              {" "}
+              · {auto.estimate.offsetMs > 0 ? "+" : ""}
+              {auto.estimate.offsetMs} ms · conf {auto.estimate.confidence.toFixed(2)} · fit{" "}
+              {auto.estimate.fit.toFixed(2)}
+            </span>
+          )}
+        </dd>
         <dt>fps</dt>
         <dd>
           <span ref={fpsRef}>-</span>

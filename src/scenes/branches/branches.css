@@ -1,0 +1,122 @@
+/* Branches (PROMPT.md §10.7): a white line drawing itself, thin branches to
+   small nodes, labels in the lyric font. Colours arrive as --br-* properties
+   on .br; sizes as --br-size (the active label) and --br-font. */
+
+.br {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--br-primary, #f2f2f4);
+}
+
+.br__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.br__line path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.92;
+}
+
+.br__branch {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.br__dot,
+.br__tip-core {
+  fill: currentColor;
+}
+
+.br__ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.br__labels {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+/* Positioned by its near edge: bottom-centre above the node, top-centre below. */
+.br__label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: var(--br-label-max, 70vw);
+  font-family: var(--br-font);
+  font-size: var(--br-size, 24px);
+  font-weight: 500;
+  line-height: 1.15;
+  white-space: nowrap;
+  color: var(--br-primary, #f2f2f4);
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.35);
+  will-change: transform, opacity;
+}
+
+.br__label.is-up {
+  transform-origin: 50% 100%;
+}
+
+.br__label.is-down {
+  transform-origin: 50% 0;
+}
+
+.br__label.is-active {
+  font-weight: 700;
+}
+
+.br__main {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  max-width: 100%;
+}
+
+/* A label too long for the window ends in an ellipsis. */
+.br__main > span,
+.br__sub {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.br__icon {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+}
+
+.br__icon.is-emoji {
+  width: auto;
+  height: auto;
+  font-family: "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+  font-size: 0.9em;
+  font-weight: 400;
+}
+
+.br__sub {
+  margin-top: 0.15em;
+  font-size: 0.7em;
+  font-weight: 500;
+  color: var(--br-secondary, rgb(242 242 244 / 0.45));
+}

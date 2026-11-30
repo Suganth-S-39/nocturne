@@ -1,0 +1,169 @@
+/* The floating window (PROMPT.md §12.3). The window itself is see-through:
+   the page has no background of its own, the card look clips the stage to
+   a rounded card, and Clear has no background at all. */
+
+html.is-overlay,
+html.is-overlay body,
+html.is-overlay #root {
+  background: transparent;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.overlay .stage {
+  position: absolute;
+  inset: 0;
+}
+
+/* Card: the gradient on a solid rounded card (Clear is the see-through look). */
+.overlay.is-card .stage {
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+/* Clear: just the lyrics (the stage's own dark fill goes too), with a
+   stronger shadow to read over anything. */
+.overlay.is-clear .stage {
+  background: transparent;
+}
+
+.overlay.is-clear .stage__scenes * {
+  text-shadow:
+    0 1px 3px rgb(0 0 0 / 0.85),
+    0 0 18px rgb(0 0 0 / 0.6) !important;
+}
+
+/* The captions are for the main window. */
+.overlay .stage__hint,
+.overlay .stage__tag {
+  font-size: 12px;
+}
+
+/* Unlocked: a drag surface and edges to resize by, always; the dashed
+   outline only while the pointer is over it (or the toolbar has focus), so
+   the lyrics float on their own the rest of the time. */
+.overlay:not(.is-locked):hover::after,
+.overlay:not(.is-locked):focus-within::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border: 1.5px dashed rgb(255 255 255 / 0.5);
+  border-radius: 17px;
+  pointer-events: none;
+}
+
+.overlay__drag {
+  position: absolute;
+  inset: 0;
+  cursor: move;
+}
+
+.overlay__edge {
+  position: absolute;
+}
+
+.overlay__edge--North,
+.overlay__edge--South {
+  left: 12px;
+  right: 12px;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.overlay__edge--North {
+  top: 0;
+}
+
+.overlay__edge--South {
+  bottom: 0;
+}
+
+.overlay__edge--East,
+.overlay__edge--West {
+  top: 12px;
+  bottom: 12px;
+  width: 7px;
+  cursor: ew-resize;
+}
+
+.overlay__edge--East {
+  right: 0;
+}
+
+.overlay__edge--West {
+  left: 0;
+}
+
+.overlay__edge--NorthEast,
+.overlay__edge--NorthWest,
+.overlay__edge--SouthEast,
+.overlay__edge--SouthWest {
+  width: 14px;
+  height: 14px;
+}
+
+.overlay__edge--NorthEast {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+
+.overlay__edge--SouthWest {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+
+.overlay__edge--NorthWest {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+.overlay__edge--SouthEast {
+  bottom: 0;
+  right: 0;
+  cursor: nwse-resize;
+}
+
+/* The toolbar: top right, clear until the pointer is over the window. */
+.overlay__bar {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(30 30 34 / 0.78);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.overlay:hover .overlay__bar,
+.overlay__bar:focus-within {
+  opacity: 1;
+}
+
+.overlay__bar button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f2f2f4;
+  font:
+    500 12px/1.2 "Segoe UI Variable",
+    "Segoe UI",
+    sans-serif;
+  cursor: pointer;
+}
+
+.overlay__bar button:hover {
+  background: rgb(255 255 255 / 0.12);
+}
