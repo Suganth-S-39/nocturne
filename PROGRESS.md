@@ -267,7 +267,10 @@ Phase plan from PROMPT.md §14. Each phase stops for review.
       (nothing was playing then); no extra GPU load for Album art
 - [x] From your report: lyrics that carry a translation on every line
       ("Gata Only" in Spanish and English) now show the original only (D-073)
-- Not yet seen on your screen: album colours and Album art with your music
+- [x] From your look at Album art with Justice: the cover was too faint; it
+      now shows more than twice as bright and more colourful, lyrics still
+      at 4.5:1 or better on average (D-075)
+- Not yet seen on your screen: Album colors with your music
 
 ## ~~Phase 8 · Browser companion for YouTube Music~~ — dropped
 

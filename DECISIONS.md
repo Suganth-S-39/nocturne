@@ -1137,10 +1137,15 @@ at the bottom.
   same grain, vignette and bottom fade as the gradient. A new song's cover
   cross-fades over the last in 800 ms, and switching between the cover and
   the gradient fades too.
-- **Readable:** Rust works out how much to dim each cover: its average down
-  to 6 % luminance and its brightest tenth down to 18 %, so white lyrics
-  keep about 8:1 and 4:1 there. A touch of the palette's darkest tone (15 %)
-  ties the cover to the scene.
+- **Readable, and visible (from your review):** Rust works out how much to
+  dim each cover: its average down to 13 % luminance and its brightest tenth
+  down to 33 %. White lyrics keep about 5:1 against the average (the 4.5:1
+  rule, guarded by a test) and 2.5:1 on the brightest patches, where their
+  soft shadows help. The first targets, 6 % and 18 %, left a light cover
+  like Justice at a fifth of its brightness: you found it too faint. A slight
+  colour boost (×1.2) wins back what the blur averages away, a touch of the
+  palette's darkest tone (6 %) ties the cover to the scene, and the vignette
+  is 40 % lighter over the cover.
 - **Cost:** the cover is a 64 px texture with mipmaps; the blur is nine taps
   from a small mip level in the half-resolution pass, redrawn at the grain's
   24 fps. Measured on the Intel GPU, the stage's load with Album art was the

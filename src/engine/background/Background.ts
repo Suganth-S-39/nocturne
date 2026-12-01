@@ -287,7 +287,8 @@ export class Background {
     gl.uniform1i(c.u_gradient, 0);
     gl.uniform1ui(c.u_frame, this.grainFrame);
     gl.uniform1f(c.u_grain, this.look.grain);
-    gl.uniform1f(c.u_vignette, this.look.vignette);
+    // A lighter vignette over the cover, so its edges show too.
+    gl.uniform1f(c.u_vignette, this.look.vignette * (1 - 0.4 * this.artAmountAt(now)));
     gl.uniform1f(c.u_bottomFade, this.look.bottomFade);
     gl.uniform1f(c.u_brightness, this.brightnessAt(now));
     gl.drawArrays(gl.TRIANGLES, 0, 3);

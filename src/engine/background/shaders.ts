@@ -56,8 +56,8 @@ vec3 toSrgb(vec3 c) {
 
 // A cover, softly blurred: nine taps around uv from a small mip level.
 vec3 blurred(sampler2D art, vec2 uv) {
-  const float lod = 2.4;
-  const float r = 0.045;
+  const float lod = 2.0;
+  const float r = 0.04;
   vec3 c = 4.0 * textureLod(art, uv, lod).rgb;
   c += 2.0 * (textureLod(art, uv + vec2(r, 0.0), lod).rgb + textureLod(art, uv - vec2(r, 0.0), lod).rgb
             + textureLod(art, uv + vec2(0.0, r), lod).rgb + textureLod(art, uv - vec2(0.0, r), lod).rgb);
@@ -74,7 +74,9 @@ vec3 cover(vec2 p, float t) {
   uv += 0.025 * vec2(sin(t * 0.047), cos(t * 0.039));
   vec3 c = blurred(u_art1, uv) * u_artDim.y;
   if (u_artBlend < 1.0) c = mix(blurred(u_art0, uv) * u_artDim.x, c, u_artBlend);
-  return c;
+  // Blurring averages the cover's colours together: win some vividness back.
+  float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  return max(mix(vec3(luma), c, 1.2), 0.0);
 }
 
 void main() {
@@ -91,7 +93,7 @@ void main() {
   c = mix(c, u_glow, blob(p, glowAt, 0.27));
   if (u_artAmount > 0.0) {
     // A touch of the palette's darkest tone ties the cover to the scene.
-    vec3 art = mix(cover(screen, t), u_deep, 0.15);
+    vec3 art = mix(cover(screen, t), u_deep, 0.06);
     c = mix(c, art, u_artAmount);
   }
   outColor = vec4(toSrgb(c), 1.0);

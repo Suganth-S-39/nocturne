@@ -95,9 +95,11 @@ pub const MIN_CONTRAST: f32 = 4.5;
 /// Roughly how much of the stage each tone covers: deep, base, mid, glow.
 const COVERAGE: [f32; 4] = [0.25, 0.40, 0.25, 0.10];
 /// The "Album art" background after dimming, as relative luminance: on
-/// average, and for its brightest tenth (white lyrics keep ~8:1 and ~4:1).
-pub const ART_AVERAGE: f32 = 0.06;
-pub const ART_BRIGHT: f32 = 0.18;
+/// average, and for its brightest tenth. White lyrics keep ~5:1 against the
+/// average (the 4.5:1 rule) and ~2.5:1 on the brightest patches, where their
+/// soft shadows help. (First 0.06 and 0.18: you found the cover too faint.)
+pub const ART_AVERAGE: f32 = 0.13;
+pub const ART_BRIGHT: f32 = 0.33;
 
 /// k-means: groups, and rounds at most.
 const K: usize = 6;
@@ -605,6 +607,12 @@ mod tests {
         assert!(dim * bright <= ART_BRIGHT + 1e-3);
 
         assert_eq!(art_dim(&cover(|_, _| [10, 12, 20])), 1.0);
+    }
+
+    #[test]
+    fn white_lyrics_reach_4_5_to_1_against_the_dimmed_cover_on_average() {
+        let white = luminance(srgb8_to_linear([242, 242, 244]));
+        assert!(contrast(white, ART_AVERAGE) >= MIN_CONTRAST);
     }
 
     #[test]
