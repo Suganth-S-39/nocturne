@@ -27,15 +27,16 @@ megabytes.
 
 ## Install
 
-Build the installer (below), then run `Nocturne_1.0.0_x64-setup.exe`
-(about 3.3 MB). It installs for your Windows user only
-(`%LOCALAPPDATA%\Nocturne\`, with Start menu and desktop shortcuts), so it
-needs no admin rights, and it
-fetches Microsoft's WebView2 runtime only if Windows doesn't have it yet
-(Windows 11 always does). The installer isn't code-signed, so SmartScreen may
-warn the first time: choose More info ▸ Run anyway. Uninstall it from
-Settings ▸ Apps like any other app; your settings and lyrics cache stay in
-`%APPDATA%\Nocturne\` unless you delete that folder.
+Download `Nocturne_1.0.0_x64-setup.exe` (about 3.3 MB) from the
+[latest release](https://github.com/Suganth-S-39/nocturne/releases/latest)
+and run it, or build it yourself (below). It installs for your Windows user
+only (`%LOCALAPPDATA%\Nocturne\`, with Start menu and desktop shortcuts), so
+it needs no admin rights, and it fetches Microsoft's WebView2 runtime only if
+Windows doesn't have it yet (Windows 11 always does). The installer isn't
+code-signed, so SmartScreen may warn the first time: choose More info ▸ Run
+anyway. The release notes give its SHA-256 fingerprint, to check the
+download. Uninstall it from Settings ▸ Apps like any other app; your settings
+and lyrics cache stay in `%APPDATA%\Nocturne\` unless you delete that folder.
 
 ## Build from source
 
