@@ -16,7 +16,8 @@ export type PaletteId = StyleId | "dusk";
 export type Vec2 = readonly [x: number, y: number];
 
 export interface Palette {
-  readonly id: PaletteId;
+  /** A style's own palette, Dusk, or one picked from an album cover. */
+  readonly id: PaletteId | "album";
   readonly deep: string;
   readonly base: string;
   readonly mid: string;

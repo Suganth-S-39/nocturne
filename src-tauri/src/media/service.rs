@@ -25,6 +25,7 @@ use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 
 use super::apps;
 use super::clock::{ClockEvent, SyncQuality};
+use crate::art::{ALBUM_ART, AlbumArt, ArtWorker};
 use super::events::{
     MediaState, PLAYBACK_STATE, PlaybackState, SOURCES_LIST, SourceInfo, SourceStatus,
     TRACK_CHANGED, TrackInfo,
@@ -47,6 +48,8 @@ pub enum Msg {
     Pin(Option<String>),
     /// Re-read and re-send everything.
     Resync,
+    /// The album art worker's result for a song.
+    AlbumArt(AlbumArt),
 }
 
 /// Handle kept in Tauri's managed state.
@@ -114,6 +117,12 @@ struct Service {
     next_heartbeat_ms: i64,
     resend_all: bool,
     on_track: TrackListener,
+    /// Reads album covers on its own thread.
+    art: ArtWorker,
+    /// The song whose cover was last asked for.
+    art_for: Option<String>,
+    /// The latest cover and colours (kept until the next song's arrive).
+    album: Option<AlbumArt>,
 }
 
 fn run(
@@ -141,6 +150,10 @@ fn run(
         }
     };
 
+    let art_tx = tx.clone();
+    let art = ArtWorker::start(move |found| {
+        let _ = art_tx.send(Msg::AlbumArt(found));
+    });
     let mut service = Service {
         app,
         tx,
@@ -153,6 +166,9 @@ fn run(
         next_heartbeat_ms: 0,
         resend_all: true,
         on_track,
+        art,
+        art_for: None,
+        album: None,
     };
     service.refresh_sessions(&gsmtc);
 
@@ -180,7 +196,30 @@ impl Service {
             Msg::SessionsChanged => self.refresh_sessions(gsmtc),
             Msg::SessionChanged => {} // the tick re-reads everything
             Msg::Pin(id) => self.pinned = id,
-            Msg::Resync => self.resend_all = true,
+            Msg::Resync => {
+                self.resend_all = true;
+                self.art_for = None; // look at the cover again too
+            }
+            // Only the current song's cover counts.
+            Msg::AlbumArt(found) => {
+                if self.art_for.as_deref() == Some(found.track_key.as_str()) {
+                    self.album = Some(found);
+                }
+            }
+        }
+    }
+
+    /// Asks for each new song's cover; with no song, there's no cover.
+    fn follow_cover(&mut self, track: Option<&TrackInfo>) {
+        let key = track.map(|t| t.track_key.clone());
+        if key == self.art_for {
+            return;
+        }
+        self.art_for = key.clone();
+        let source = self.active.as_ref().and_then(|id| self.sources.get(id));
+        match (key, source) {
+            (Some(key), Some(source)) => self.art.request(key, source.session.clone()),
+            _ => self.album = None,
         }
     }
 
@@ -278,7 +317,9 @@ impl Service {
             notable = true;
         }
 
-        let state = self.build_state(now);
+        let mut state = self.build_state(now);
+        self.follow_cover(state.track.as_ref());
+        state.album = self.album.clone();
         let resend = std::mem::take(&mut self.resend_all);
 
         if resend || state.track != self.sent.track {
@@ -291,6 +332,10 @@ impl Service {
             }
             self.emit(TRACK_CHANGED, &state.track);
             (self.on_track)(state.track.clone());
+        }
+
+        if resend || state.album != self.sent.album {
+            self.emit(ALBUM_ART, &state.album);
         }
 
         let shape_changed = match (&state.playback, &self.sent.playback) {
@@ -342,7 +387,6 @@ impl Service {
                 source_app_id: id.clone(),
                 source_kind: s.tracker.kind(),
                 category: t.category,
-                thumbnail_data_url: None,
             })
         });
 
@@ -392,6 +436,7 @@ impl Service {
             track,
             playback,
             sources,
+            album: None, // filled in by `tick`
         }
     }
 

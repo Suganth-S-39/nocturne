@@ -1071,3 +1071,78 @@ at the bottom.
   other WebView2 apps on a laptop with two. Switched to the RTX 3050 with
   Chromium's `--force_high_performance_gpu`, the same visit dropped
   0.2–0.3 % of frames, at the cost of battery and heat while Nocturne runs.
+
+### D-073 · Translations woven into lyrics are dropped (from your report)
+
+- **Problem:** "Gata Only" showed every line in Spanish and English.
+  YouTube Music names the artist "FloyyMenor & Cris Mj", and LRCLIB's exact
+  match for that is an entry whose every line reads "original^translation".
+  Nine clean Spanish entries exist, but the exact match wins the ladder, and
+  the quality check (D-066) only looks at timing.
+- **What:** when most lyric lines (60 %, at least four) carry a translation,
+  only the original, which comes first, is kept:
+  - after a separator on the same line: `^`, `|`, `｜`, " / " or " // ";
+  - or as a second line with the same timestamp (checked before such lines
+    are merged as duets).
+    This happens when lyrics are parsed, so cached entries are cleaned too,
+    plain (untimed) lyrics as well. A split line's word tags are dropped, as
+    they covered the translation too, and its words are estimated instead.
+- **Why not detect languages:** separators and paired timestamps say
+  "translation" without guessing what language a line is in, and ordinary
+  lyrics (a duet line now and then, a slash in a lyric) stay well under the
+  60 % bar.
+- **Checked:** the real entry (#8995297) parses to its Spanish halves only;
+  8 tests cover each format and the cases that must stay untouched.
+
+### D-074 · Album colors: how the cover's colours are picked and kept readable
+
+- **What:** with Colors ▸ Album colors on, the stage, the gallery's preview
+  and the floating window take their background and lyric colours from the
+  cover of the song that's playing. Each style keeps its own details (the
+  Terminal cursor and code colours, Thread's bubbles). The gallery cards
+  keep their styles' own palettes, and your three colour rows wait, greyed
+  out, until it's off.
+- **Reading the cover:** Windows hands over the session's thumbnail, and its
+  own image decoder (`Windows.Graphics.Imaging`, no new crate) scales it to
+  about 128 px. A worker thread does it, so a slow player never holds up the
+  lyrics clock. Players set the cover a moment after the title: the worker
+  tries for about 2 s, then looks again 1.5 s later. In the live test,
+  YouTube Music's first cover was the previous song's and the second look
+  caught the real one.
+- **Picking colours** (`src-tauri/src/art/palette.rs`): bars around a video
+  still are cut off, then the colours are grouped with k-means (k = 6, in
+  OKLab) as the spec asks. The darkest group with some colour becomes
+  `deep`, the biggest body colour `base`, a second colour of the cover
+  `mid`, and the most vivid bright group `glow`. Each keeps its hue and
+  some of its colourfulness but takes the lightness of the styles' own
+  palettes (just under their medians), so any cover gives a dark, moody
+  stage. Lyrics are near-white, faintly tinted with the cover's hue.
+- **Contrast safety:** the line being sung must reach 4.5:1 against the
+  background's average, or the background darkens until it does. Past and
+  upcoming lines stay dimmer on purpose, as in every style. A test checks
+  4.5:1 for 216 single-colour covers across the whole colour cube.
+- **No cover** (or nothing playing): Dusk, the fallback since D-034. Between
+  songs the last cover's colours stay until the next arrive, then blend over
+  800 ms.
+- **Event:** the cover travels with its colours in one `palette://album`
+  event (and `media_get_state` for windows that open later). The spec's
+  `thumbnailDataUrl` on `track://changed` was never filled and is gone:
+  adding the cover there would have re-announced the track to the lyrics
+  service.
+
+### D-075 · The Album art background
+
+- **What:** Screen ▸ Background ▸ Album art shows the cover itself: filling
+  the window, blurred, zoomed in a little and drifting slowly, under the
+  same grain, vignette and bottom fade as the gradient. A new song's cover
+  cross-fades over the last in 800 ms, and switching between the cover and
+  the gradient fades too.
+- **Readable:** Rust works out how much to dim each cover: its average down
+  to 6 % luminance and its brightest tenth down to 18 %, so white lyrics
+  keep about 8:1 and 4:1 there. A touch of the palette's darkest tone (15 %)
+  ties the cover to the scene.
+- **Cost:** the cover is a 64 px texture with mipmaps; the blur is nine taps
+  from a small mip level in the half-resolution pass, redrawn at the grain's
+  24 fps. Measured on the Intel GPU, the stage's load with Album art was the
+  same as with the gradient, within noise.
+- **Without a cover:** the gradient shows until one arrives.

@@ -8,6 +8,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import {
   MEDIA_EVENTS,
+  type AlbumArt,
   type MediaState,
   type PlaybackState,
   type SourceInfo,
@@ -18,7 +19,7 @@ type Listener = () => void;
 type PlaybackListener = (playback: PlaybackState | null) => void;
 
 class MediaStore {
-  private state: MediaState = { track: null, playback: null, sources: [] };
+  private state: MediaState = { track: null, playback: null, sources: [], album: null };
   private readonly listeners = new Set<Listener>();
   private readonly playbackListeners = new Set<PlaybackListener>();
   private started = false;
@@ -54,6 +55,10 @@ class MediaStore {
         received.add("sources");
         this.set({ sources: event.payload });
       }),
+      listen<AlbumArt | null>(MEDIA_EVENTS.album, (event) => {
+        received.add("album");
+        this.set({ album: event.payload });
+      }),
     ]);
     const snapshot = await invoke<MediaState>("media_get_state");
     // Anything that already arrived as an event is newer than the snapshot.
@@ -61,6 +66,7 @@ class MediaStore {
     if (!received.has("track")) patch.track = snapshot.track;
     if (!received.has("playback")) patch.playback = snapshot.playback;
     if (!received.has("sources")) patch.sources = snapshot.sources;
+    if (!received.has("album")) patch.album = snapshot.album;
     this.set(patch);
   }
 

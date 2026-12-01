@@ -1,6 +1,5 @@
 // The Size, Font, Screen and Colors panels (PROMPT.md §11.3). Every change
-// applies at once and is saved. Controls for later phases (album art and
-// colours) are shown but switched off, with a tooltip saying so.
+// applies at once and is saved.
 import { useEffect, useState } from "react";
 import { lyricsStore, useLyricsState } from "../../lyrics/lyricsStore";
 import { useMediaState } from "../../media/mediaStore";
@@ -14,7 +13,6 @@ import { Row, Segmented, Switch } from "./controls";
 import { CheckIcon } from "./icons";
 import { Shortcuts } from "./Shortcuts";
 
-const SOON = "Coming soon";
 const OFFSET_LIMIT_MS = 2_000;
 
 export function SizePanel() {
@@ -139,7 +137,7 @@ export function ScreenPanel() {
           onChange={(background) => settingsStore.update({ background })}
           choices={[
             { value: "gradient", label: "Gradient" },
-            { value: "albumBlur", label: "Album art", disabled: true, hint: SOON },
+            { value: "albumBlur", label: "Album art", hint: "The cover of the song, blurred" },
             {
               value: "transparent",
               label: "Clear",
@@ -308,12 +306,14 @@ export function ColorsPanel() {
 
   return (
     <div className="panel">
-      <Row label="Album colors" note={SOON} disabled>
+      <Row label="Album colors" note="Background and lyrics take their colors from the cover">
         <Switch
           label="Take the colors from the album cover"
           checked={albumColors}
-          disabled
-          onChange={(value) => settingsStore.update({ albumColors: value })}
+          onChange={(value) => {
+            setEditing(null);
+            settingsStore.update({ albumColors: value });
+          }}
         />
       </Row>
       <div className="panel-divider" />
@@ -321,12 +321,14 @@ export function ColorsPanel() {
         const value = colors[key] ?? DEFAULT_HEX[key];
         return (
           <div key={key}>
-            <Row label={label}>
+            <Row label={label} disabled={albumColors}>
               <button
                 type="button"
                 className={`swatch${editing === key ? " is-open" : ""}`}
                 aria-label={`${label} color`}
                 aria-expanded={editing === key}
+                disabled={albumColors}
+                title={albumColors ? "Album colors are on" : undefined}
                 style={{ "--swatch": value } as React.CSSProperties}
                 onClick={() => (editing === key ? close() : setEditing(key))}
               />

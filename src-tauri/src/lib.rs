@@ -5,7 +5,8 @@
 //!   `productName` in the same file, so the app's name is defined in one place.
 //!   Its last size and position are restored (`window_state`).
 //! - Starts the media thread (`media`), which follows Spotify and the
-//!   YouTube Music app and streams track / playback / source events.
+//!   YouTube Music app and streams track / playback / source events. For
+//!   each new song, `art` reads the album cover and picks colours from it.
 //! - Starts the lyrics service (`lyrics`), which the media thread tells about
 //!   each new track; `.lrc` files dropped on the window go to it too.
 //! - Settings are saved by `tauri-plugin-store` (the frontend owns them), and
@@ -16,9 +17,9 @@
 //!   icon, global hotkeys, starting with Windows, one copy at a time, and
 //!   pausing while the main window is covered (Phase 6).
 //!
-//! Modules (PROMPT.md §3): `media`, `lyrics`, `audio`, `shell`; `art` arrives
-//! in Phase 7.
+//! Modules (PROMPT.md §3): `media`, `art`, `lyrics`, `audio`, `shell`.
 
+pub mod art;
 pub mod audio;
 pub mod lyrics;
 pub mod media;

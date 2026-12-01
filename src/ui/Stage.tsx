@@ -14,6 +14,7 @@ import { textTokens } from "../settings/settings";
 import { settingsStore } from "../settings/settingsStore";
 import { isPaused, liveContent } from "../stage/content";
 import { stageOverride } from "../stage/override";
+import { albumTheme } from "../theme/album";
 import { ensureFontLoaded, FONTS, lyricFontStack, type FontId } from "../theme/fonts";
 import { uiStore } from "./uiStore";
 import "./Stage.css";
@@ -73,7 +74,18 @@ export function Stage({ floating = false }: { floating?: boolean }) {
       director.setOffscreen(gallery && !ui.heroVisible);
       setMatchDisplay(settings.matchDisplay);
       director.setBackgroundVisible(!(floating && settings.background === "transparent"));
-      director.setTextTokens(textTokens(settings.colors));
+      // Album colors: the cover's palette for every style, and its lyric
+      // colour instead of yours (Dusk until a cover arrives).
+      const cover = mediaStore.getState().album;
+      const album = settings.albumColors ? albumTheme(cover) : null;
+      director.setPaletteOverride(album?.palette ?? null);
+      director.setTextTokens(album?.text ?? textTokens(settings.colors));
+      // The "Album art" background (the gradient until a cover arrives).
+      director.setArtBackground(
+        settings.background === "albumBlur" && cover?.artDataUrl
+          ? { url: cover.artDataUrl, dim: cover.artDim }
+          : null,
+      );
       director.setLook({ bottomFade: gallery ? GALLERY_BOTTOM_FADE : DEFAULT_LOOK.bottomFade });
 
       const override = stageOverride.get();

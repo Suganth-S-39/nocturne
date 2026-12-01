@@ -3,7 +3,7 @@
 Real-time, word-by-word synced lyrics for Spotify and the YouTube Music app on
 Windows, rendered in animated styles over film-grain gradient backgrounds.
 
-> **Status:** Phase 6 (window modes and system integration). Nocturne follows Spotify and the
+> **Status:** Phase 7 (album colours). Nocturne follows Spotify and the
 > installed YouTube Music app, finds time-synced lyrics on
 > [LRCLIB](https://lrclib.net), keeps them in sync by listening, and shows
 > them word by word over an animated film-grain background, with a top bar
@@ -38,6 +38,10 @@ npm run tauri dev
   window moving or resizing) and Resync (re-reads the player and looks the
   lyrics up again). The bar fades after a few seconds without the mouse
   moving.
+- **Album colors** (Colors panel): the background and lyrics take their
+  colours from the cover of the song that's playing, kept readable. For the
+  cover itself, blurred behind the lyrics, pick Screen ▸ Background ▸ Album
+  art.
 - **Gallery:** press **G** or scroll down to browse the styles. Arrows, dots
   or a card preview one, and "Use style" switches to it. Esc goes back.
 - **Auto-sync** listens to the music on your PC (nothing is recorded or
@@ -120,32 +124,33 @@ and what it changed are in [docs/phase1-probe-report.md](docs/phase1-probe-repor
 
 ## Layout
 
-| Path                         | What                                                                       |
-| ---------------------------- | -------------------------------------------------------------------------- |
-| `src/ui/`                    | React UI: stage host, top bar and panels, gallery, HUD                     |
-| `src/settings/`              | Your saved settings (defaults, checks, the settings file)                  |
-| `src/engine/`                | Director, WebGL background, scene contract, clock, frames                  |
-| `src/scenes/`                | The styles, one folder each, plus a stand-in for the rest                  |
-| `src/glyph/`                 | Word → icon map, lookup and the icons (Phosphor)                           |
-| `src/sync/`                  | Auto-sync: lines the lyrics up with what's heard                           |
-| `src/shell/`, `src/overlay/` | The main window's link to the tray and hotkeys; the floating window's page |
-| `src/stage/`                 | What the stage shows for each player / lyrics state                        |
-| `src/lyrics/`                | Word timing, lyrics state                                                  |
-| `src/media/`                 | Media state from the backend                                               |
-| `src/theme/`                 | Palettes, text tokens, fonts, colour and colour-picker maths               |
-| `src/assets/fonts/`          | Bundled fonts and their licences (SIL OFL)                                 |
-| `src/dev/`                   | Simulator and frame-timing log (dev builds only)                           |
-| `src-tauri/src/media/`       | Now-playing detection: GSMTC, track settling, clock, picker                |
-| `src-tauri/src/lyrics/`      | LRCLIB, title clean-up, LRC parser, cache, your .lrc files                 |
-| `src-tauri/src/audio/`       | Listens to what's playing (in memory only) for auto-sync                   |
-| `src-tauri/src/shell/`       | Floating window, tray, global hotkeys, start with Windows                  |
-| `src-tauri/src/bin/`         | The `probe` and `lookup` dev tools                                         |
-| `src-tauri/tests/`           | Probe replay test; golden files for the parser                             |
-| `fixtures/`                  | Original test lyrics, and `parsed/` (the parser's output)                  |
-| `scripts/`                   | Palette sampler, probe analysis, CPU and screenshot tools                  |
-| `docs/`                      | Reports (probe findings)                                                   |
-| `DESIGN_NOTES.md`            | Visual research and open questions                                         |
-| `DECISIONS.md`               | Decision log: what, why, alternatives                                      |
+| Path                         | What                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| `src/ui/`                    | React UI: stage host, top bar and panels, gallery, HUD                      |
+| `src/settings/`              | Your saved settings (defaults, checks, the settings file)                   |
+| `src/engine/`                | Director, WebGL background, scene contract, clock, frames                   |
+| `src/scenes/`                | The styles, one folder each, plus a stand-in for the rest                   |
+| `src/glyph/`                 | Word → icon map, lookup and the icons (Phosphor)                            |
+| `src/sync/`                  | Auto-sync: lines the lyrics up with what's heard                            |
+| `src/shell/`, `src/overlay/` | The main window's link to the tray and hotkeys; the floating window's page  |
+| `src/stage/`                 | What the stage shows for each player / lyrics state                         |
+| `src/lyrics/`                | Word timing, lyrics state                                                   |
+| `src/media/`                 | Media state from the backend                                                |
+| `src/theme/`                 | Palettes, text tokens, album colours, fonts, colour and colour-picker maths |
+| `src/assets/fonts/`          | Bundled fonts and their licences (SIL OFL)                                  |
+| `src/dev/`                   | Simulator and frame-timing log (dev builds only)                            |
+| `src-tauri/src/media/`       | Now-playing detection: GSMTC, track settling, clock, picker                 |
+| `src-tauri/src/art/`         | Album covers: reading, colours picked from them, contrast safety            |
+| `src-tauri/src/lyrics/`      | LRCLIB, title clean-up, LRC parser, cache, your .lrc files                  |
+| `src-tauri/src/audio/`       | Listens to what's playing (in memory only) for auto-sync                    |
+| `src-tauri/src/shell/`       | Floating window, tray, global hotkeys, start with Windows                   |
+| `src-tauri/src/bin/`         | The `probe` and `lookup` dev tools                                          |
+| `src-tauri/tests/`           | Probe replay test; golden files for the parser                              |
+| `fixtures/`                  | Original test lyrics, and `parsed/` (the parser's output)                   |
+| `scripts/`                   | Palette sampler, probe analysis, CPU and screenshot tools                   |
+| `docs/`                      | Reports (probe findings)                                                    |
+| `DESIGN_NOTES.md`            | Visual research and open questions                                          |
+| `DECISIONS.md`               | Decision log: what, why, alternatives                                       |
 
 ## Credits
 

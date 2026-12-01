@@ -16,6 +16,7 @@ import { ANTICIPATION_MS } from "../lyrics/timing";
 import type { LyricsDoc } from "../lyrics/types";
 import type { StyleId } from "../scenes/ids";
 import { createScene } from "../scenes/registry";
+import { samePalette } from "../theme/album";
 import { luminance } from "../theme/color";
 import {
   DEFAULT_TEXT_TOKENS,
@@ -73,7 +74,8 @@ const DEMO_META: TrackMeta = { title: "", artist: "", demo: true };
 interface Layer {
   el: HTMLDivElement;
   scene: Scene;
-  /** The style's palette (the scene's colours derive from it). */
+  style: StyleId;
+  /** Its palette (the scene's colours derive from it): the style's own, or the album's. */
   palette: Palette;
   /** When its current fade (in, or out once leaving) started. */
   fadeFrom: number;
@@ -93,6 +95,8 @@ export class Director {
   private layers: Layer[] = [];
   private style: StyleId;
   private palette: Palette;
+  /** Album colours: every style takes this palette instead of its own. */
+  private override: Palette | null = null;
   private options: SceneOptions;
   private text: TextTokens = DEFAULT_TEXT_TOKENS;
   private look: BackgroundLook = DEFAULT_LOOK;
@@ -103,6 +107,8 @@ export class Director {
   private paused = false;
   /** Off for the floating window's Clear look: nothing behind the lyrics. */
   private backgroundVisible = true;
+  /** The "Album art" background's cover (a data URL), or null for the gradient. */
+  private artUrl: string | null = null;
   /** Scrolled out of view: no frames at all. */
   private offscreen = false;
   private lastNow: number | null = null;
@@ -173,7 +179,24 @@ export class Director {
       layer.fadeFrom = now;
     }
     this.layers.push(this.createLayer(style, now));
-    this.setPalette(PALETTES[style], now);
+    const palette = this.override ?? PALETTES[style];
+    if (palette !== this.palette) this.setPalette(palette, now);
+    this.wake();
+  }
+
+  /**
+   * Album colours: every style takes `palette` instead of its own (null:
+   * each its own again). The background blends over 800 ms.
+   */
+  setPaletteOverride(palette: Palette | null): void {
+    const current = this.override;
+    if (palette === current || (palette && current && samePalette(palette, current))) return;
+    this.override = palette;
+    this.setPalette(palette ?? PALETTES[this.style], performance.now());
+    for (const layer of this.layers) {
+      layer.palette = palette ?? PALETTES[layer.style];
+      layer.scene.setTheme(themeFor(layer.palette, this.text));
+    }
     this.wake();
   }
 
@@ -242,6 +265,34 @@ export class Director {
   }
 
   /**
+   * The "Album art" background: the cover (a data URL) dimmed by `dim`, in
+   * place of the gradient's blobs; null for the gradient. The cover is shown
+   * once it has decoded (and only if it's still the one wanted).
+   */
+  setArtBackground(art: { url: string; dim: number } | null): void {
+    const url = art?.url ?? null;
+    if (url === this.artUrl) return;
+    this.artUrl = url;
+    if (!art) {
+      this.background.setArt(null, 1, performance.now());
+      this.wake();
+      return;
+    }
+    const image = new Image();
+    image.src = art.url;
+    image
+      .decode()
+      .then(() => {
+        if (this.artUrl !== art.url) return;
+        this.background.setArt(image, art.dim, performance.now());
+        this.wake();
+      })
+      .catch(() => {
+        // An unreadable cover: the gradient stays.
+      });
+  }
+
+  /**
    * The floating window's Clear look: no background at all, so the lyrics
    * float over the desktop, and nothing is drawn for it.
    */
@@ -296,12 +347,12 @@ export class Director {
     el.style.opacity = "0";
     this.scenesEl.append(el);
     const scene = createScene(style);
-    const palette = PALETTES[style];
+    const palette = this.override ?? PALETTES[style];
     scene.mount(el, { ...this.options, theme: themeFor(palette, this.text) });
     if (this.width > 0) scene.resize(this.width, this.height, this.dpr);
     scene.setPaused(this.paused);
     this.feed(scene);
-    return { el, scene, palette, fadeFrom, startOpacity: 0, leaving: false, opacity: 0 };
+    return { el, scene, style, palette, fadeFrom, startOpacity: 0, leaving: false, opacity: 0 };
   }
 
   private feed(scene: Scene): void {

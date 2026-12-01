@@ -246,7 +246,28 @@ Phase plan from PROMPT.md §14. Each phase stops for review.
 - Not yet seen on your screen: the tray, click-through, Start with Windows
   at a real sign-in, a second monitor
 
-## Phase 7 · Album-match colours and contrast safety — 🚧 in progress
+## Phase 7 · Album-match colours and contrast safety — ✅ built, awaiting your review
+
+- [x] Cover of the song that's playing, read from Windows and decoded by its
+      own image decoder on a worker thread; a second look catches covers that
+      players swap in late (D-074)
+- [x] Colours from the cover: k-means in OKLab, roles placed at the styles'
+      lightness, near-white lyrics; contrast safety keeps the sung line at
+      4.5:1 or better (D-074)
+- [x] Colors ▸ Album colors: the stage, the gallery's preview and the
+      floating window follow the cover, blending over 800 ms; Dusk without
+      a cover; your own colour rows wait while it's on
+- [x] Screen ▸ Background ▸ Album art: the cover, blurred and dimmed for the
+      lyrics, cross-fading between songs (D-075)
+- [x] Tests: 17 Rust tests for covers and colours (contrast across 216
+      covers, bars cut off, dimming), 4 for the frontend theme
+- [x] Checked live: covers read from YouTube Music, colours picked, a late
+      cover swap caught; in the window, album colours, the Album art
+      background, its cross-fade and the Colors panel, with sample covers
+      (nothing was playing then); no extra GPU load for Album art
+- [x] From your report: lyrics that carry a translation on every line
+      ("Gata Only" in Spanish and English) now show the original only (D-073)
+- Not yet seen on your screen: album colours and Album art with your music
 
 ## ~~Phase 8 · Browser companion for YouTube Music~~ — dropped
 

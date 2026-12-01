@@ -597,6 +597,11 @@
   border-color: #fff;
 }
 
+/* Album colors on: your own colours wait until it's off. */
+.swatch:disabled {
+  cursor: default;
+}
+
 .swatch--small {
   width: 22px;
   height: 22px;

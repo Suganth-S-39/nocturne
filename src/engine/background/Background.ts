@@ -7,7 +7,9 @@
 // grain, which has to stay sharp). The whole background redraws at 24 fps,
 // the grain's rate, whatever the screen's refresh rate, and stops redrawing
 // while frozen (paused, or reduced motion): the grain then holds still like
-// a paused film frame. Palette changes blend over ~800 ms. Without WebGL2,
+// a paused film frame. Palette changes blend over ~800 ms. The "Album art"
+// background swaps the blobs for the cover, blurred and dimmed, cross-fading
+// from one song's cover to the next. Without WebGL2,
 // or while the GPU recovers from a reset, the canvas hides and the stage's
 // CSS gradient shows instead.
 
@@ -43,6 +45,11 @@ const GRADIENT_UNIFORMS = [
   "u_deepAt",
   "u_midAt",
   "u_glowAt",
+  "u_art0",
+  "u_art1",
+  "u_artBlend",
+  "u_artAmount",
+  "u_artDim",
 ] as const;
 const COMPOSITE_UNIFORMS = [
   "u_gradient",
@@ -69,6 +76,14 @@ interface Gpu {
   framebuffer: WebGLFramebuffer;
   textureWidth: number;
   textureHeight: number;
+  /** Album covers: the previous one, and the one showing now. */
+  covers: [WebGLTexture, WebGLTexture];
+}
+
+/** A cover for the "Album art" background and how much it's dimmed. */
+interface Cover {
+  image: TexImageSource;
+  dim: number;
 }
 
 export class Background {
@@ -88,6 +103,14 @@ export class Background {
   private lastNow: number | null = null;
   private lastDraw = -Infinity;
   private dirty = true;
+  /** The previous cover and the current one (same slot texture order). */
+  private covers: [Cover | null, Cover | null] = [null, null];
+  /** When the current cover started cross-fading in over the previous. */
+  private coverStart = -Infinity;
+  /** How much the cover replaces the blobs (0..1), and its fade. */
+  private artFrom = 0;
+  private artTo = 0;
+  private artStart = -Infinity;
 
   constructor(palette: Palette) {
     this.canvas = document.createElement("canvas");
@@ -110,6 +133,34 @@ export class Background {
     this.to = shaderPalette(palette);
     this.transitionStart = now;
     this.transitionMs = durationMs;
+    this.dirty = true;
+  }
+
+  /**
+   * The "Album art" background: `image` (a cover), dimmed by `dim` (linear
+   * light) so the lyrics stay readable, in place of the blobs; `null` brings
+   * the blobs back. A new cover cross-fades over the old one, and the switch
+   * between cover and blobs fades too, over 800 ms.
+   */
+  setArt(image: TexImageSource | null, dim: number, now: number): void {
+    const amount = this.artAmountAt(now);
+    if (image) {
+      const next: Cover = { image, dim };
+      const showing = this.covers[1];
+      if (showing && amount > 0) {
+        this.covers = [showing, next];
+        this.coverStart = now;
+        // The current cover's texture becomes the previous one's.
+        if (this.gpu) this.gpu.covers.reverse();
+      } else {
+        this.covers = [next, next];
+        this.coverStart = -Infinity;
+      }
+      if (this.gpu) uploadCover(this.gpu.gl, this.gpu.covers[1], image);
+    }
+    this.artFrom = amount;
+    this.artTo = image ? 1 : 0;
+    this.artStart = now;
     this.dirty = true;
   }
 
@@ -145,10 +196,15 @@ export class Background {
 
   /** True when nothing is pending: no redraw owed and no transition running. */
   isSettled(now: number): boolean {
+    return !this.dirty && !this.transitioning(now);
+  }
+
+  private transitioning(now: number): boolean {
     return (
-      !this.dirty &&
-      now >= this.transitionStart + this.transitionMs &&
-      now >= this.brightnessStart + BRIGHTNESS_TRANSITION_MS
+      now < this.transitionStart + this.transitionMs ||
+      now < this.brightnessStart + BRIGHTNESS_TRANSITION_MS ||
+      now < this.artStart + PALETTE_TRANSITION_MS ||
+      now < this.coverStart + PALETTE_TRANSITION_MS
     );
   }
 
@@ -159,9 +215,7 @@ export class Background {
     if (!this.frozen) this.driftSeconds += step / 1000;
     const gpu = this.gpu;
     if (!gpu) return;
-    const transitioning =
-      now < this.transitionStart + this.transitionMs ||
-      now < this.brightnessStart + BRIGHTNESS_TRANSITION_MS;
+    const transitioning = this.transitioning(now);
     const due = now - this.lastDraw >= 1000 / GRAIN_FPS - 2;
     if (!this.dirty && !(due && (transitioning || !this.frozen))) return;
     if (due && !this.frozen) this.grainFrame = (this.grainFrame + 1) % 0x7fffffff;
@@ -182,6 +236,11 @@ export class Background {
   private paletteAt(now: number): ShaderPalette {
     const t = easeInOut(progress(now, this.transitionStart, this.transitionMs));
     return t >= 1 ? this.to : mixShaderPalettes(this.from, this.to, t);
+  }
+
+  private artAmountAt(now: number): number {
+    const t = easeInOut(progress(now, this.artStart, PALETTE_TRANSITION_MS));
+    return this.artFrom + (this.artTo - this.artFrom) * t;
   }
 
   private brightnessAt(now: number): number {
@@ -207,6 +266,16 @@ export class Background {
     gl.uniform2f(g.u_deepAt, ...palette.deepAt);
     gl.uniform2f(g.u_midAt, ...palette.midAt);
     gl.uniform2f(g.u_glowAt, ...palette.glowAt);
+    // Covers on units 1 and 2: unit 0 holds the texture this pass draws into.
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, gpu.covers[0]);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, gpu.covers[1]);
+    gl.uniform1i(g.u_art0, 1);
+    gl.uniform1i(g.u_art1, 2);
+    gl.uniform1f(g.u_artBlend, easeInOut(progress(now, this.coverStart, PALETTE_TRANSITION_MS)));
+    gl.uniform1f(g.u_artAmount, this.artAmountAt(now));
+    gl.uniform2f(g.u_artDim, this.covers[0]?.dim ?? 1, this.covers[1]?.dim ?? 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -244,8 +313,13 @@ export class Background {
         framebuffer: gl.createFramebuffer(),
         textureWidth: 0,
         textureHeight: 0,
+        covers: [createCoverTexture(gl), createCoverTexture(gl)],
       };
       allocateTexture(gpu, this.canvas.width, this.canvas.height);
+      // After a GPU reset, the covers go back in.
+      this.covers.forEach((cover, slot) => {
+        if (cover) uploadCover(gl, gpu.covers[slot], cover.image);
+      });
       return gpu;
     } catch (error) {
       console.error("WebGL background unavailable:", error);
@@ -264,6 +338,34 @@ export class Background {
     this.canvas.hidden = this.gpu === null;
     this.dirty = true;
   };
+}
+
+/** An empty (black) cover texture, sampled with mipmaps. */
+function createCoverTexture(gl: WebGL2RenderingContext): WebGLTexture {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  const black = new Uint8Array([0, 0, 0, 255]);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, black);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return texture;
+}
+
+/**
+ * Puts a cover into `texture` as sRGB (so the shader samples linear light)
+ * with mipmaps, which the blur reads from.
+ */
+function uploadCover(
+  gl: WebGL2RenderingContext,
+  texture: WebGLTexture,
+  image: TexImageSource,
+): void {
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+  gl.generateMipmap(gl.TEXTURE_2D);
 }
 
 /** (Re)creates the half-resolution gradient texture for a `width`×`height` screen. */

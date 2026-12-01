@@ -41,6 +41,8 @@ unicode-normalization = "0.1.26"
 # Same major version Tauri itself uses, so it isn't compiled twice.
 windows = { version = "0.62", features = [
   "Media_Control",                # GSMTC: Windows' now-playing sessions
+  "Storage_Streams",              # album covers: the session's thumbnail stream
+  "Graphics_Imaging",             # album covers: Windows' own image decoder
   "Win32_Foundation",
   "Win32_System_Com",             # COM initialisation, shell lookups
   "Win32_UI_Shell",               # app id (AUMID) -> app display name and icon

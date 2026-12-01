@@ -14,7 +14,6 @@ const track: TrackInfo = {
   sourceAppId: "app",
   sourceKind: "spotify",
   category: "music",
-  thumbnailDataUrl: null,
 };
 
 function payload(status: LyricsPayload["status"], trackKey = "t1"): LyricsPayload {

@@ -15,8 +15,6 @@ export interface TrackInfo {
   sourceAppId: string;
   sourceKind: SourceKind;
   category: TrackCategory;
-  /** Album art as a data URL; filled in from Phase 7. */
-  thumbnailDataUrl: string | null;
 }
 
 export interface PlaybackState {
@@ -44,14 +42,37 @@ export interface SourceInfo {
   isPinned: boolean;
 }
 
+/** Background tones and the lyric colour picked from a cover, as #RRGGBB. */
+export interface AlbumColors {
+  deep: string;
+  base: string;
+  mid: string;
+  glow: string;
+  text: string;
+}
+
+/** The current song's cover (src-tauri/src/art/mod.rs). */
+export interface AlbumArt {
+  trackKey: string;
+  /** `null`: no cover (or an unreadable one); the stage uses Dusk. */
+  colors: AlbumColors | null;
+  /** The cover, 64 px square, as a PNG data URL. */
+  artDataUrl: string | null;
+  /** Dims the cover (in linear light) for the "Album art" background. */
+  artDim: number;
+}
+
 export interface MediaState {
   track: TrackInfo | null;
   playback: PlaybackState | null;
   sources: SourceInfo[];
+  /** Kept until the next song's cover arrives (no flash of Dusk between). */
+  album: AlbumArt | null;
 }
 
 export const MEDIA_EVENTS = {
   track: "track://changed",
   playback: "playback://state",
   sources: "sources://list",
+  album: "palette://album",
 } as const;

@@ -6,9 +6,12 @@
 //! and enhanced-LRC word tags `<mm:ss.xx>` for exact word timing. Empty
 //! timestamped lines are kept as gap markers. Lines come back sorted;
 //! identical duplicates are dropped and different lines sharing a timestamp
-//! are merged (duets).
+//! are merged (duets). A translation woven into every line is dropped,
+//! keeping the original (`translation`).
 
 use serde::Serialize;
+
+use super::translation;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -58,7 +61,9 @@ pub fn parse(text: &str) -> Vec<LrcLine> {
             });
         }
     }
-    merge(lines)
+    let mut lines = merge(translation::drop_paired(lines));
+    translation::strip_inline(&mut lines);
+    lines
 }
 
 /// Whether parsed lines contain any lyric (not just gap markers).
@@ -69,16 +74,16 @@ pub fn is_synced(lines: &[LrcLine]) -> bool {
 /// Plain lyrics without metadata tag lines (for unsynced text).
 pub fn plain_text(text: &str) -> String {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    text.lines()
+    let plain = text
+        .lines()
         .filter(|line| {
             let (stamps, rest) = leading_tags(line);
             !(stamps.is_empty() && rest.is_empty() && line.trim_start().starts_with('['))
         })
         .map(str::trim_end)
         .collect::<Vec<_>>()
-        .join("\n")
-        .trim()
-        .to_owned()
+        .join("\n");
+    translation::strip_plain(plain.trim())
 }
 
 /// Parses "m:ss", "m:ss.f", "m:ss.ff", "m:ss.fff" or "m:ss:ff" to ms.

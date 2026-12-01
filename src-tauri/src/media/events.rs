@@ -4,6 +4,7 @@
 use serde::Serialize;
 
 use super::clock::SyncQuality;
+use crate::art::AlbumArt;
 use super::source::{SourceKind, TrackCategory};
 
 pub const TRACK_CHANGED: &str = "track://changed";
@@ -21,8 +22,6 @@ pub struct TrackInfo {
     pub source_app_id: String,
     pub source_kind: SourceKind,
     pub category: TrackCategory,
-    /// Album art as a data URL; filled in from Phase 7.
-    pub thumbnail_data_url: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -81,4 +80,7 @@ pub struct MediaState {
     pub track: Option<TrackInfo>,
     pub playback: Option<PlaybackState>,
     pub sources: Vec<SourceInfo>,
+    /// The current song's cover and colours (`palette://album`); kept until
+    /// the next song's arrive, so the stage doesn't flash to Dusk between.
+    pub album: Option<AlbumArt>,
 }
