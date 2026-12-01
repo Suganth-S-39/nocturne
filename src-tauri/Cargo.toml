@@ -1,8 +1,9 @@
 [package]
 name = "nocturne"
-version = "0.1.0"
+version = "1.0.0"
 description = "Real-time, word-by-word synced lyrics for Spotify and YouTube Music on Windows"
 authors = []
+license = "MIT"
 # Also identifies the app to LRCLIB (User-Agent, see lyrics/lrclib.rs).
 repository = "https://github.com/Suganth-S-39/nocturne"
 edition = "2024"

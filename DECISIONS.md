@@ -96,7 +96,7 @@ at the bottom.
   avoids a big reformatting commit later. Vitest arrives with the first
   tests (Phase 2).
 
-### D-009 · CSP stays off until there is content to protect
+### D-009 · CSP stays off until there is content to protect (replaced by D-079)
 
 - **What:** `app.security.csp` stays `null` (template default) for now.
 - **Why:** Phase 0 loads no remote content, and a CSP can only be verified
@@ -1186,3 +1186,75 @@ at the bottom.
   past, the panel's tiles, and removal through the app. Rust tests cover
   byte ranges, names and what the server refuses. The picker and dropping
   files are yours to try.
+
+## Phase 9
+
+### D-077 · The app icon: a crescent moon over a line of lyrics
+
+- **What:** your pick of the drafts: a crescent moon with a soft halo above
+  two rounded bars, the line being sung and the next one, fainter, on a
+  night gradient (deep blue to plum) in a rounded square. It's drawn as SVG
+  (`src-tauri/icons/source/app-icon.svg`) and every size comes from
+  `npx tauri icon` on it; the Android and iOS sets that command also makes
+  are deleted (Nocturne is Windows-only). The window, taskbar, tray and
+  installer all use it.
+- **Why:** two bold shapes stay readable at 16 and 32 px, it says "night"
+  and "lyrics" at once, and it's original: nothing from the reference app.
+
+### D-078 · Version 1.0.0 and the installer
+
+- **What:**
+  - Version 1.0.0 in `package.json`, `Cargo.toml` and `tauri.conf.json`.
+  - Only the NSIS installer is built (`targets: ["nsis"]`); `"all"` would
+    also build an MSI, with a WiX download of its own.
+  - It installs for the current Windows user (`installMode: currentUser`),
+    so there's no admin prompt.
+  - WebView2: `downloadBootstrapper` (Tauri's default, written out): only if
+    WebView2 is missing does the installer fetch Microsoft's small
+    bootstrapper, which installs it. Windows 11 and up-to-date Windows 10
+    already have it.
+  - Publisher "Nocturne" (shown in Settings ▸ Apps), copyright in your name
+    to match the LICENSE, the GitHub repository as the homepage, category
+    Music. No licence page in the installer: MIT asks nothing of the person
+    installing.
+- **Not signed:** without a code-signing certificate, SmartScreen warns the
+  first time the installer runs. The README says what to click.
+- **Rejected:** `embedBootstrapper` (1.8 MB more in every download, and the
+  bootstrapper needs the internet anyway), `offlineInstaller` (about 127 MB
+  more), MSI.
+
+### D-079 · A strict content security policy (replaces D-009)
+
+- **What:** `app.security.csp` lists exactly what the pages may load:
+  - scripts, styles and fonts only from Nocturne itself;
+  - images from Nocturne, `data:` URLs (album covers, the gallery's grain),
+    `blob:` URLs (the player icons) and your own backgrounds
+    (`http://background.localhost`);
+  - video only from your own backgrounds;
+  - network only Tauri's IPC (`ipc:` and `http://ipc.localhost`);
+  - no plugins, frames, form posts or base-URL changes.
+
+  Tauri adds hashes for its own start-up scripts.
+
+- **Built app only:** in `tauri dev` the page comes straight from Vite's
+  server, where Tauri doesn't add the header (Tauri 2.12's source only does
+  for its own protocol on desktop), so hot reload keeps working.
+- **Checked in the release build:** the header arrives as written; commands
+  and events work over `ipc.localhost`; reloading and walking the whole
+  gallery (every style, Cascadia Code) caused no violation; a test image
+  from another site was blocked, while a video address on
+  `background.localhost` was allowed through.
+- **Why:** lyrics, covers and your files come from outside. If any of it
+  ever reached the page as markup, the policy keeps it from running
+  scripts or sending anything anywhere. All network access is in Rust.
+
+### D-080 · README pictures: stills, not GIFs
+
+- **What:** one 1280×720 JPEG per style (about 145 KB each, 1.4 MB in
+  all) in `docs/images/styles/`, taken from the simulator playing the
+  original demo song, with the controls hidden, the plain gradient and the
+  default icons. Your own settings were put back afterwards.
+- **Why:** PROMPT.md §14 asks for GIFs. The film grain changes every frame,
+  so a GIF of any style would be several megabytes and banded (GIFs have 256
+  colours). Stills show each style as it really looks. A video in a README
+  has to be uploaded through GitHub's web editor.

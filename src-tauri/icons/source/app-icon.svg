@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="1024" height="1024">
+  <!-- Nocturne's app icon (Phase 9): a crescent moon over a line of lyrics. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1E2A5A"/>
+      <stop offset="1" stop-color="#5C2D5E"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="86" cy="42" r="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F6C9A8" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#F6C9A8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#sky)"/>
+  <rect width="128" height="128" rx="28" fill="url(#halo)"/>
+  <circle cx="30" cy="30" r="1.8" fill="#FFFFFF" fill-opacity="0.7"/>
+  <circle cx="52" cy="20" r="1.4" fill="#FFFFFF" fill-opacity="0.6"/>
+  <circle cx="40" cy="52" r="1.4" fill="#FFFFFF" fill-opacity="0.5"/>
+  <path d="M82.73 22.04 A24 24 0 1 0 106.65 53.92 A20 20 0 0 1 82.73 22.04 Z" fill="#FBE9D7"/>
+  <rect x="22" y="80" width="64" height="11" rx="5.5" fill="#FFFFFF"/>
+  <rect x="22" y="99" width="42" height="9" rx="4.5" fill="#FFFFFF" fill-opacity="0.45"/>
+</svg>

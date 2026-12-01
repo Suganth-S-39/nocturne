@@ -105,7 +105,7 @@ Phase plan from PROMPT.md §14. Each phase stops for review.
       a steady 72 fps, no slow frames, 0.1 ms of director work per frame,
       CPU 41 % of one core (3.4 % of the machine), down from 6.2 % before
       D-037 and D-038
-- Not verified yet:
+- Not verified yet (both measured in Phase 9, below):
   - CPU while paused since the sleep change (target under 2 %), and that a
     minimized window does no work. To check: pause the music with the Debug
     HUD hidden (it keeps the frame loop running while open) and run
@@ -277,7 +277,7 @@ Phase plan from PROMPT.md §14. Each phase stops for review.
 Browser tabs aren't supported (D-016), and the probe showed the YouTube Music
 app's timeline is accurate without help.
 
-## Your own backgrounds (your request, before Phase 9) — ✅ built, awaiting your review
+## Your own backgrounds (your request, before Phase 9) — ✅ built, in use
 
 - [x] Screen ▸ Background ▸ Your own: pictures and looping videos behind the
       lyrics, with a Darken slider (D-076)
@@ -285,12 +285,39 @@ app's timeline is accurate without help.
       Nocturne keeps its own copy; × removes it
 - [x] Videos pause while Nocturne can't be seen, and with reduced motion
 - [x] Checked live with a test picture and video; Rust tests for the server
-- Not yet tried by you: the file picker and dropping files on the window
+- [x] Used by you with pictures of your own
 
-## Phase 9 · Polish and ship
+## Phase 9 · Polish and ship — ✅ built, awaiting your review
 
-- [ ] Strict CSP (DECISIONS D-009), allowing `http://background.localhost`
-      for your own backgrounds (D-076)
-- [ ] Original app icon (replace the template's Tauri icons)
-- [ ] NSIS installer with the WebView2 bootstrapper, README with GIFs,
-      architecture diagram, attributions, LICENSE
+- [x] App icon: a crescent moon over a line of lyrics (your pick), in every
+      size, used by the window, taskbar, tray and installer (D-077)
+- [x] Version 1.0.0 and the installer's settings: NSIS only, installs for
+      your user without admin rights, WebView2 fetched only when missing,
+      publisher "Nocturne" (D-078)
+- [x] Strict content security policy, checked in the release build: nothing
+      Nocturne needs is blocked, and a test image from another site is
+      (D-079)
+- [x] Performance pass on the release build (PROMPT.md §15), at 1920×1080
+      on the Intel UHD graphics, 144 Hz:
+
+  | Target                               | Measured                                      |
+  | ------------------------------------ | --------------------------------------------- |
+  | Window visible in under 1.5 s        | 0.13 s; the first content 0.55 s after launch |
+  | CPU under 8 % while animating        | 2.8 % of the machine at 144 fps               |
+  | CPU under 2 % while paused           | 0.01 % (the stage sleeps)                     |
+  | No work while minimized              | 0.00 %, and 0.00 % while covered              |
+  | Memory under 250 MB                  | 207–235 MB, as Task Manager counts it         |
+  | 60 fps on integrated graphics, 1080p | 144 fps                                       |
+
+  Memory is the private working set of all seven processes (the app and
+  WebView2's), which is what Task Manager's Memory column shows. Adding
+  up their full working sets counts shared memory once per process and
+  gives 505–546 MB: that's where the earlier "540 MB" came from. Paused
+  was measured in the dev build, whose figure is an upper bound.
+
+- [x] README: a still of each style (stills, not GIFs: D-080), install and
+      build steps, how sync works, an architecture diagram, credits; MIT
+      LICENSE
+- [ ] The installer itself: waits for your OK, since its first build
+      downloads the NSIS tools
+- Not timed in this pass: how fast lyrics appear after a track change

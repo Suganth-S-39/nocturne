@@ -1,18 +1,43 @@
 # Nocturne
 
 Real-time, word-by-word synced lyrics for Spotify and the YouTube Music app on
-Windows, rendered in animated styles over film-grain gradient backgrounds.
+Windows, in ten animated styles over film-grain backgrounds.
 
-> **Status:** Phase 7 (album colours). Nocturne follows Spotify and the
-> installed YouTube Music app, finds time-synced lyrics on
-> [LRCLIB](https://lrclib.net), keeps them in sync by listening, and shows
-> them word by word over an animated film-grain background, with a top bar
-> of settings that are remembered and a style gallery. All ten styles are
-> built: Drift Wall, Lens, Glyph, Lens Glyph, Terminal, Terminal Glyph,
-> Branches, Constellation, Web and Thread. See [PROGRESS.md](PROGRESS.md)
-> for the plan.
+![Nocturne playing its demo song in the Drift Wall style](docs/images/styles/drift-wall.jpg)
 
-## Prerequisites
+Nocturne follows what Spotify or the installed YouTube Music app is playing,
+finds time-synced lyrics on [LRCLIB](https://lrclib.net), keeps them in step
+with the singing by listening, and shows each word the moment it's sung.
+Version 1.0.0. [PROGRESS.md](PROGRESS.md) tells how it was built, phase by
+phase, and [DECISIONS.md](DECISIONS.md) why.
+
+## The styles
+
+|                                                                                                                                          |                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| ![Drift Wall](docs/images/styles/drift-wall.jpg) **Drift Wall:** words land one by one on a slowly swaying wall; the sung word is taped. | ![Lens](docs/images/styles/lens.jpg) **Lens:** three words under a magnifying lens; the sung word bulges through it.       |
+| ![Glyph](docs/images/styles/glyph.jpg) **Glyph:** a short stack of words with icons; the sung word's icon glows behind them.             | ![Lens Glyph](docs/images/styles/lens-glyph.jpg) **Lens Glyph:** the lens, with Glyph's icons beside the words.            |
+| ![Terminal](docs/images/styles/terminal.jpg) **Terminal:** each line typed out as code, with a blinking cursor.                          | ![Terminal Glyph](docs/images/styles/terminal-glyph.jpg) **Terminal Glyph:** Terminal with colour icons and comment lines. |
+| ![Branches](docs/images/styles/branches.jpg) **Branches:** a wavy line draws itself and each word grows on a branch.                     | ![Constellation](docs/images/styles/constellation.jpg) **Constellation:** each word is a star, traced star by star.        |
+| ![Web](docs/images/styles/web.jpg) **Web:** each line is spun as a web, and a small spider walks to the sung word.                       | ![Thread](docs/images/styles/thread.jpg) **Thread:** the song as a chat, one message bubble per line.                      |
+
+The pictures show Nocturne's own demo song. They're stills rather than GIFs:
+the film grain changes every frame, which would make each GIF several
+megabytes.
+
+## Install
+
+Build the installer (below), then run `Nocturne_1.0.0_x64-setup.exe`. It
+installs for your Windows user only, so it needs no admin rights, and it
+fetches Microsoft's WebView2 runtime only if Windows doesn't have it yet
+(Windows 11 always does). The installer isn't code-signed, so SmartScreen may
+warn the first time: choose More info ▸ Run anyway. Uninstall it from
+Settings ▸ Apps like any other app; your settings and lyrics cache stay in
+`%APPDATA%\Nocturne\` unless you delete that folder.
+
+## Build from source
+
+You need:
 
 - Windows 10 (1809+) or Windows 11, x64
 - [Node.js](https://nodejs.org/) 20+ (developed on 24)
@@ -20,11 +45,19 @@ Windows, rendered in animated styles over film-grain gradient backgrounds.
 - Visual Studio Build Tools with "Desktop development with C++" (MSVC + Windows SDK)
 - WebView2 runtime (preinstalled on Windows 11)
 
-## Run
+Run it in development:
 
 ```powershell
 npm install
 npm run tauri dev
+```
+
+Build the installer, which lands in
+`src-tauri\target\release\bundle\nsis\` (the first build downloads the NSIS
+installer tools):
+
+```powershell
+npm run tauri build
 ```
 
 ## Using Nocturne
@@ -76,8 +109,100 @@ npm run tauri dev
 - **Ctrl+Shift+H** toggles the Debug HUD (open by default in dev builds).
 
 Your data lives in `%APPDATA%\Nocturne\`: `nocturne.db` (cache and
-offsets), `lyrics\` (your dropped files), `settings.json`, `window.json` and
-`overlay.json` (where the floating window was on each monitor).
+offsets), `lyrics\` (your dropped files), `backgrounds\` (your own
+backgrounds), `settings.json`, `window.json` and `overlay.json` (where the
+floating window was on each monitor).
+
+## How sync works
+
+1. **What's playing.** Windows' media controls (the ones behind the volume
+   flyout) report each player's title, artist, length, position and whether
+   it's playing. Nocturne follows the player you pinned, otherwise the one
+   that started playing most recently. A track counts once its title and artist have
+   held still for 400 ms, so skipping through songs doesn't trigger lookups.
+2. **A steady clock.** Players report the position only now and then: the
+   YouTube Music app can go 30 seconds without an update. In between,
+   Nocturne counts forward on its own clock. When a report disagrees, a gap
+   under 150 ms is eased away (the lyrics run at most 8 % faster or slower
+   for a moment); a bigger one, such as a seek or a new track, is jumped to
+   at once.
+3. **Finding the lyrics.** Nocturne cleans the title ("Remastered 2011",
+   "feat. …", "Official Video" and the like), asks LRCLIB for time-synced
+   lyrics matching the title, artist, album and length, and keeps what it
+   finds in a local database, so replays are instant and work offline. An
+   `.lrc` file you drop on the window always wins.
+4. **Timing each word.** Most LRC files time whole lines. Nocturne spreads a
+   line's words over the time it's sung, weighted by their syllables, with a
+   short pause after commas; files that time every word are used as they
+   are. Words are split the way the browser splits text, so Japanese, Chinese
+   and Thai lines break correctly.
+5. **Lining up with the singing (auto-sync).** Volunteers time LRC files
+   against one version of a song, so the version you play can be off by a
+   second or more. While a song plays, Nocturne listens to what Windows is
+   playing (in memory only: nothing is recorded, saved or sent), measures the
+   voice band of the centre channel, where lead vocals sit, 100 times a
+   second, and slides the lyrics' "someone is singing here" pattern over it
+   to find the shift that fits best. Two confident readings that agree set
+   the song's offset, and it keeps checking until the song ends. When it
+   isn't sure, the file's timing stays, and an offset you set yourself
+   always wins.
+6. **Drawing.** Every frame, the style draws the lyrics for "now" in song
+   time, plus a 120 ms head start so each word is readable the moment it's
+   sung. A style is a function of the song's time, so pausing, seeking and
+   switching styles show the right words at once.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph win["Windows"]
+    gsmtc["Media controls<br/>Spotify, YouTube Music"]
+    loopback["Audio loopback"]
+  end
+  lrclib[("LRCLIB")]
+  subgraph core["Rust core (src-tauri)"]
+    media["media<br/>now playing, settling, clock snapshots"]
+    lyrics["lyrics<br/>LRCLIB client, cache, LRC parser"]
+    art["art<br/>cover colours"]
+    audio["audio<br/>voice energy, in memory"]
+    shell["shell<br/>tray, hotkeys, floating window"]
+    bgs["backgrounds<br/>your pictures and videos"]
+  end
+  subgraph web["WebView2 (React, TypeScript)"]
+    stores["media and lyrics stores"]
+    clock["clock<br/>ease or jump"]
+    timing["word timing"]
+    sync["auto-sync"]
+    director["director<br/>one frame loop"]
+    scenes["ten styles"]
+    gl["WebGL background"]
+    ui["top bar, panels, gallery"]
+  end
+  gsmtc --> media
+  media --> lyrics
+  lyrics <--> lrclib
+  media --> art
+  media -- events --> stores
+  lyrics -- timed lines --> stores
+  art -- colours, cover --> director
+  loopback --> audio
+  audio -- voice energy --> sync
+  stores --> clock
+  stores --> timing
+  clock --> director
+  timing --> director
+  sync -- offset --> director
+  director --> scenes
+  director --> gl
+  bgs -- background.localhost --> director
+  ui -- settings --> director
+  shell -- tray and hotkeys --> ui
+```
+
+The Rust core does everything that touches Windows or the network; the web
+side only draws. They talk through Tauri commands and events. Styles never
+fetch anything: the director hands each one the lyrics and the time, and the
+style places its words for that moment.
 
 ## Checks
 
@@ -152,7 +277,8 @@ and what it changed are in [docs/phase1-probe-report.md](docs/phase1-probe-repor
 | `src-tauri/tests/`             | Probe replay test; golden files for the parser                              |
 | `fixtures/`                    | Original test lyrics, and `parsed/` (the parser's output)                   |
 | `scripts/`                     | Palette sampler, probe analysis, CPU and screenshot tools                   |
-| `docs/`                        | Reports (probe findings)                                                    |
+| `src-tauri/icons/`             | The app icon in every size; `source/app-icon.svg` is the drawing            |
+| `docs/`                        | Reports (probe findings) and `images/` (the README's pictures)              |
 | `DESIGN_NOTES.md`              | Visual research and open questions                                          |
 | `DECISIONS.md`                 | Decision log: what, why, alternatives                                       |
 
@@ -167,3 +293,10 @@ the SIL Open Font License 1.1 (texts in `src/assets/fonts/licenses/`).
 Word icons: [Phosphor Icons](https://phosphoricons.com) (MIT licence, text in
 `src/glyph/PHOSPHOR-LICENSE`); the colour-emoji option uses Windows' own emoji
 font.
+
+The app icon and the demo lyrics are original to Nocturne. Built with
+[Tauri](https://tauri.app) and [React](https://react.dev).
+
+## Licence
+
+MIT: see [LICENSE](LICENSE).
