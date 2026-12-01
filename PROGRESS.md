@@ -246,7 +246,7 @@ Phase plan from PROMPT.md §14. Each phase stops for review.
 - Not yet seen on your screen: the tray, click-through, Start with Windows
   at a real sign-in, a second monitor
 
-## Phase 7 · Album-match colours and contrast safety — ✅ built, awaiting your review
+## Phase 7 · Album-match colours and contrast safety — ✅ approved
 
 - [x] Cover of the song that's playing, read from Windows and decoded by its
       own image decoder on a worker thread; a second look catches covers that
