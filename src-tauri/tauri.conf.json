@@ -43,6 +43,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "useLocalToolsDir": true,
     "publisher": "Nocturne",
     "copyright": "Copyright © 2026 Suganth S",
     "category": "Music",

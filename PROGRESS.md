@@ -300,24 +300,29 @@ app's timeline is accurate without help.
 - [x] Performance pass on the release build (PROMPT.md §15), at 1920×1080
       on the Intel UHD graphics, 144 Hz:
 
-  | Target                               | Measured                                      |
-  | ------------------------------------ | --------------------------------------------- |
-  | Window visible in under 1.5 s        | 0.13 s; the first content 0.55 s after launch |
-  | CPU under 8 % while animating        | 2.8 % of the machine at 144 fps               |
-  | CPU under 2 % while paused           | 0.01 % (the stage sleeps)                     |
-  | No work while minimized              | 0.00 %, and 0.00 % while covered              |
-  | Memory under 250 MB                  | 207–235 MB, as Task Manager counts it         |
-  | 60 fps on integrated graphics, 1080p | 144 fps                                       |
+  | Target                               | Measured                               |
+  | ------------------------------------ | -------------------------------------- |
+  | Window visible in under 1.5 s        | 0.48–0.60 s (installed app, four runs) |
+  | CPU under 8 % while animating        | 2.8 % of the machine at 144 fps        |
+  | CPU under 2 % while paused           | 0.01 % (the stage sleeps)              |
+  | No work while minimized              | 0.00 %, and 0.00 % while covered       |
+  | Memory under 250 MB                  | 207–235 MB, as Task Manager counts it  |
+  | 60 fps on integrated graphics, 1080p | 144 fps                                |
 
   Memory is the private working set of all seven processes (the app and
   WebView2's), which is what Task Manager's Memory column shows. Adding
   up their full working sets counts shared memory once per process and
   gives 505–546 MB: that's where the earlier "540 MB" came from. Paused
-  was measured in the dev build, whose figure is an upper bound.
+  was measured in the dev build, whose figure is an upper bound. The first
+  content paints about 0.55 s after launch.
 
 - [x] README: a still of each style (stills, not GIFs: D-080), install and
       build steps, how sync works, an architecture diagram, credits; MIT
       LICENSE
-- [ ] The installer itself: waits for your OK, since its first build
-      downloads the NSIS tools
+- [x] The installer, `Nocturne_1.0.0_x64-setup.exe` (with your OK for the
+      NSIS tools, kept on D:): installed silently for your user, Apps entry,
+      Start menu and desktop shortcuts checked, launched from its folder,
+      then uninstalled: program, entry and shortcuts gone, your data kept
+- [x] The developer tools (`probe`, `lookup`) no longer ship in the
+      installer; they need `--features devtools` now (D-078)
 - Not timed in this pass: how fast lyrics appear after a track change

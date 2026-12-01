@@ -1219,6 +1219,19 @@ at the bottom.
     installing.
 - **Not signed:** without a code-signing certificate, SmartScreen warns the
   first time the installer runs. The README says what to click.
+- **Uninstalling keeps your data:** Tauri's uninstaller offers "Delete the
+  application data", but that removes only the folders named after the app
+  ID (WebView2's cache). Nocturne's settings, lyrics cache and backgrounds
+  live in `%APPDATA%\Nocturne\` and stay until you delete that folder, as
+  the README says. Making the tick box remove it too would need an
+  uninstaller hook that can't be tested here without deleting your data.
+- **Developer tools stay out:** Tauri bundles every binary of the crate, so
+  the first installer also shipped `probe.exe` and `lookup.exe`. They now
+  need the `devtools` feature (`required-features` in `Cargo.toml`), which
+  release builds don't turn on; run them with `--features devtools`.
+- **Tools on D:** `useLocalToolsDir` keeps the downloaded NSIS tools in
+  `src-tauri/target/.tauri/` instead of `%LOCALAPPDATA%` on the nearly
+  full C:.
 - **Rejected:** `embedBootstrapper` (1.8 MB more in every download, and the
   bootstrapper needs the internet anyway), `offlineInstaller` (about 127 MB
   more), MSI.

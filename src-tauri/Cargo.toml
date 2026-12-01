@@ -21,6 +21,22 @@ default-run = "nocturne"
 name = "nocturne_lib"
 crate-type = ["rlib"]
 
+# The developer tools in src/bin/ stay out of release builds and the
+# installer (Tauri bundles every binary it finds). Run them with
+# `cargo run --features devtools --bin probe` (or `--bin lookup`).
+[features]
+devtools = []
+
+[[bin]]
+name = "probe"
+path = "src/bin/probe.rs"
+required-features = ["devtools"]
+
+[[bin]]
+name = "lookup"
+path = "src/bin/lookup.rs"
+required-features = ["devtools"]
+
 [build-dependencies]
 tauri-build = { version = "2.7", features = [] }
 

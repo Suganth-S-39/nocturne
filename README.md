@@ -27,8 +27,10 @@ megabytes.
 
 ## Install
 
-Build the installer (below), then run `Nocturne_1.0.0_x64-setup.exe`. It
-installs for your Windows user only, so it needs no admin rights, and it
+Build the installer (below), then run `Nocturne_1.0.0_x64-setup.exe`
+(about 3.3 MB). It installs for your Windows user only
+(`%LOCALAPPDATA%\Nocturne\`, with Start menu and desktop shortcuts), so it
+needs no admin rights, and it
 fetches Microsoft's WebView2 runtime only if Windows doesn't have it yet
 (Windows 11 always does). The installer isn't code-signed, so SmartScreen may
 warn the first time: choose More info ▸ Run anyway. Uninstall it from
@@ -211,7 +213,7 @@ npm run typecheck
 npm run lint
 npm run format:check
 npm test
-cd src-tauri; cargo clippy --all-targets -- -D warnings; cargo test
+cd src-tauri; cargo clippy --all-targets --all-features -- -D warnings; cargo test
 ```
 
 ## Dev tools
@@ -236,14 +238,14 @@ and memory of the app and its WebView2 processes, and
 request and the result, to see why a song's lyrics are missing:
 
 ```powershell
-cd src-tauri; cargo run --bin lookup -- "Title" "Artist" --duration 214
+cd src-tauri; cargo run --features devtools --bin lookup -- "Title" "Artist" --duration 214
 ```
 
 **Media probe:** shows exactly what Windows reports about every media
 session, to diagnose sync problems with a player:
 
 ```powershell
-cd src-tauri; cargo run --bin probe
+cd src-tauri; cargo run --features devtools --bin probe
 ```
 
 `--log FILE` also records everything as JSON lines, which
