@@ -1151,3 +1151,38 @@ at the bottom.
   24 fps. Measured on the Intel GPU, the stage's load with Album art was the
   same as with the gradient, within noise.
 - **Without a cover:** the gradient shows until one arrives.
+
+### D-076 · Your own backgrounds: pictures and looping videos (your request)
+
+- **What:** Screen ▸ Background ▸ Your own shows a picture or a looping
+  video of yours behind the lyrics. Your backgrounds are thumbnails in the
+  panel: click one to use it, × to remove it, + Add opens Windows' file
+  picker (several files at once), and files dropped on the window are added
+  and shown straight away. A Darken slider (0–85 %, 40 % to start) keeps the
+  lyrics readable, with a little extra darkening toward the edges.
+- **Kept, not linked:** Nocturne copies each file into
+  `%APPDATA%\Nocturne\backgrounds\`, so moving or deleting the original
+  doesn't break it. Removing one deletes only that copy.
+- **Served by the app:** the windows load them from a small built-in server,
+  `http://background.localhost/<name>`. It hands videos over in 2 MB pieces
+  (HTTP byte ranges), so long videos stream and loop without loading whole,
+  and it serves only plain file names from that folder. Tauri's own file
+  server (the asset protocol) would have downloaded an extra crate
+  (`http-range`), and its file picker plugin a few more; Windows' own picker
+  (`IFileOpenDialog`) comes with the `windows` crate already here.
+- **Shown as they are:** your picture or video fills the window (cropped
+  like CSS "cover"), without Nocturne's film grain, which would change your
+  picture. While it shows, the WebGL background is hidden and stops drawing.
+- **Videos** play muted and loop. They pause while Nocturne can't be seen
+  (minimised, covered by other windows, or scrolled past in the gallery), in
+  the floating window's Clear look, and when Windows asks for reduced motion
+  (then one frame shows). They play as MP4 (H.264) or WebM; a file WebView2
+  can't play shows a notice saying so. QuickTime and Matroska files are
+  offered as MP4 and WebM, which plays the usual ones.
+- **Phase 9 note:** the strict CSP must allow `http://background.localhost`
+  for pictures and video (`img-src`, `media-src`).
+- **Checked live:** a test picture and a test video added to the folder,
+  listed, shown, the video looping and pausing while covered or scrolled
+  past, the panel's tiles, and removal through the app. Rust tests cover
+  byte ranges, names and what the server refuses. The picker and dropping
+  files are yours to try.

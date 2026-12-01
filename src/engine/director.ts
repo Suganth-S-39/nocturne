@@ -29,7 +29,7 @@ import {
 import { Background, DEFAULT_LOOK, type BackgroundLook } from "./background/Background";
 import { demoDoc, demoTime } from "./demo";
 import { easeInOut, progress } from "./easing";
-import { onFrame, type Frame } from "./frameLoop";
+import { isSuspended, onFrame, onSuspendChange, type Frame } from "./frameLoop";
 import type { Scene, SceneOptions, ThemeTokens, TrackMeta } from "./scene";
 
 /** What the stage shows. */
@@ -109,6 +109,11 @@ export class Director {
   private backgroundVisible = true;
   /** The "Album art" background's cover (a data URL), or null for the gradient. */
   private artUrl: string | null = null;
+  /** "Your own" background: a picture or a looping video instead of the WebGL one. */
+  private custom: { url: string; el: HTMLDivElement; video: HTMLVideoElement | null } | null = null;
+  /** Told when your own background can't be shown (e.g. a video codec WebView2 lacks). */
+  onCustomError: ((url: string) => void) | null = null;
+  private readonly stopSuspendWatch: () => void;
   /** Scrolled out of view: no frames at all. */
   private offscreen = false;
   private lastNow: number | null = null;
@@ -132,6 +137,7 @@ export class Director {
     this.scenesEl.className = "stage__scenes";
     host.append(this.background.canvas, this.scenesEl);
     this.layers.push(this.createLayer(style, -Infinity));
+    this.stopSuspendWatch = onSuspendChange(() => this.syncVideo());
     this.resizeObserver = new ResizeObserver(this.onResize);
     try {
       this.resizeObserver.observe(host, { box: "device-pixel-content-box" });
@@ -165,6 +171,7 @@ export class Director {
     } else {
       this.wake();
     }
+    this.syncVideo();
   }
 
   /** Switches style: the scenes cross-fade and the palette blends. */
@@ -245,6 +252,7 @@ export class Director {
     this.options = options;
     for (const layer of this.layers) layer.scene.setOptions(options);
     this.background.setFrozen(this.paused || options.reducedMotion);
+    this.syncVideo();
     this.wake();
   }
 
@@ -293,14 +301,28 @@ export class Director {
   }
 
   /**
+   * "Your own" background: a picture or a looping (muted) video filling the
+   * stage behind the lyrics, darkened by `dim` (0–0.85) so they stay
+   * readable; null brings the WebGL background back.
+   */
+  setCustomBackground(media: { url: string; video: boolean } | null, dim: number): void {
+    if ((media?.url ?? null) !== (this.custom?.url ?? null)) {
+      this.dropCustom();
+      if (media) this.custom = this.makeCustom(media);
+      this.showBackground();
+      this.wake();
+    }
+    this.custom?.el.style.setProperty("--custom-dim", String(dim));
+  }
+
+  /**
    * The floating window's Clear look: no background at all, so the lyrics
    * float over the desktop, and nothing is drawn for it.
    */
   setBackgroundVisible(visible: boolean): void {
     if (visible === this.backgroundVisible) return;
     this.backgroundVisible = visible;
-    this.background.canvas.style.display = visible ? "" : "none";
-    this.host.style.background = visible ? previewGradientCss(this.palette) : "transparent";
+    this.showBackground();
     this.wake();
   }
 
@@ -322,6 +344,8 @@ export class Director {
   destroy(): void {
     this.stopFrames?.();
     this.stopFrames = null;
+    this.stopSuspendWatch();
+    this.dropCustom();
     this.resizeObserver.disconnect();
     for (const layer of this.layers) {
       layer.scene.unmount();
@@ -336,9 +360,77 @@ export class Director {
   private setPalette(palette: Palette, now: number): void {
     this.palette = palette;
     this.background.setPalette(palette, now);
-    this.host.style.background = this.backgroundVisible
-      ? previewGradientCss(palette)
-      : "transparent";
+    this.showBackground();
+  }
+
+  /** What's behind the scenes: the WebGL background, your own picture or video, or (Clear) nothing. */
+  private showBackground(): void {
+    const own = this.custom !== null;
+    const canvas = this.background.canvas;
+    const showCanvas = this.backgroundVisible && !own;
+    if (showCanvas && canvas.style.display === "none") this.background.setLook(this.look); // redraw
+    canvas.style.display = showCanvas ? "" : "none";
+    if (this.custom) this.custom.el.style.display = this.backgroundVisible ? "" : "none";
+    this.host.style.background = !this.backgroundVisible
+      ? "transparent"
+      : own
+        ? "#000"
+        : previewGradientCss(this.palette);
+    this.syncVideo();
+  }
+
+  private makeCustom(media: { url: string; video: boolean }): NonNullable<Director["custom"]> {
+    const el = document.createElement("div");
+    el.className = "stage__custom";
+    const fail = () => this.onCustomError?.(media.url);
+    let video: HTMLVideoElement | null = null;
+    if (media.video) {
+      video = document.createElement("video");
+      video.muted = true;
+      video.defaultMuted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      video.addEventListener("error", fail);
+      video.src = media.url;
+      el.append(video);
+    } else {
+      const image = document.createElement("img");
+      image.alt = "";
+      image.decoding = "async";
+      image.addEventListener("error", fail);
+      image.src = media.url;
+      el.append(image);
+    }
+    this.host.insertBefore(el, this.scenesEl);
+    return { url: media.url, el, video };
+  }
+
+  private dropCustom(): void {
+    const custom = this.custom;
+    if (!custom) return;
+    if (custom.video) {
+      custom.video.pause();
+      custom.video.removeAttribute("src");
+      custom.video.load(); // lets the decoder go
+    }
+    custom.el.remove();
+    this.custom = null;
+  }
+
+  /** A background video plays only while it can be seen (and motion is welcome). */
+  private syncVideo(): void {
+    const video = this.custom?.video;
+    if (!video) return;
+    const play =
+      this.backgroundVisible && !this.offscreen && !isSuspended() && !this.options.reducedMotion;
+    if (play) {
+      video.play().catch(() => {
+        // Not playable yet (still loading) or refused: the error handler speaks for real failures.
+      });
+    } else {
+      video.pause();
+    }
   }
 
   private createLayer(style: StyleId, fadeFrom: number): Layer {
@@ -409,14 +501,14 @@ export class Director {
       layer.el.remove();
     }
     if (gone.length > 0) this.layers = this.layers.filter((layer) => !gone.includes(layer));
-    if (this.backgroundVisible) this.background.render(now);
+    if (this.backgroundVisible && !this.custom) this.background.render(now);
     if (import.meta.env.DEV) directorCost.add(performance.now() - started);
 
     // Paused and nothing left to animate: stop asking for frames.
     const settled =
       this.paused &&
       now >= this.awakeUntil &&
-      (!this.backgroundVisible || this.background.isSettled(now)) &&
+      (!this.backgroundVisible || this.custom !== null || this.background.isSettled(now)) &&
       this.layers.every((layer) => !layer.leaving && layer.opacity >= 1);
     if (settled && this.stopFrames) {
       this.stopFrames();

@@ -46,6 +46,7 @@ windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_System_Com",             # COM initialisation, shell lookups
   "Win32_UI_Shell",               # app id (AUMID) -> app display name and icon
+  "Win32_UI_Shell_Common",        # your backgrounds: the file picker's type filters
   "Win32_Graphics_Gdi",           # reading the app icon's pixels
   "Win32_System_Power",           # keep the display on while music plays
   "Win32_Media_Audio",            # auto-sync: listen to the output (loopback)

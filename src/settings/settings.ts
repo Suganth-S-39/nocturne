@@ -10,7 +10,7 @@ import { FONT_IDS, type FontId } from "../theme/fonts";
 import { DEFAULT_TEXT_TOKENS, type TextTokens } from "../theme/palettes";
 
 export type ScreenMode = "window" | "fullscreen" | "overlay";
-export type BackgroundMode = "gradient" | "albumBlur" | "transparent";
+export type BackgroundMode = "gradient" | "albumBlur" | "custom" | "transparent";
 
 /** Colour overrides (#RRGGBB or #RRGGBBAA); null = the style's default. */
 export interface ColorOverrides {
@@ -27,11 +27,15 @@ export interface Settings {
   colors: ColorOverrides;
   /** Newest first, for the colour picker. */
   recentColors: string[];
-  /** Colours from the album cover (works from Phase 7). */
+  /** Colours from the album cover. */
   albumColors: boolean;
   mode: ScreenMode;
   alwaysOnTop: boolean;
   background: BackgroundMode;
+  /** "Your own" background: a file name in the backgrounds folder; null = none chosen. */
+  customBackground: string | null;
+  /** How much "Your own" background is darkened for the lyrics, 0–0.85. */
+  customDim: number;
   /** Fade the controls out after 2.5 s without mouse movement. */
   autoHide: boolean;
   /** Keep the display on while music plays. */
@@ -57,6 +61,7 @@ export interface Settings {
 export const SIZE_MIN = 0.5;
 export const SIZE_MAX = 2;
 export const MAX_RECENT_COLORS = 8;
+export const CUSTOM_DIM_MAX = 0.85;
 
 export const DEFAULT_SETTINGS: Settings = {
   style: "driftWall",
@@ -68,6 +73,8 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: "window",
   alwaysOnTop: false,
   background: "gradient",
+  customBackground: null,
+  customDim: 0.4,
   autoHide: true,
   keepAwake: false,
   matchDisplay: false,
@@ -107,6 +114,7 @@ export function sanitize(raw: unknown): Settings {
     unknown
   >;
   const size = typeof input.sizeScale === "number" ? input.sizeScale : NaN;
+  const dim = typeof input.customDim === "number" ? input.customDim : NaN;
   return {
     style: pick(input.style, STYLE_IDS, d.style),
     sizeScale: Number.isFinite(size) ? Math.min(SIZE_MAX, Math.max(SIZE_MIN, size)) : d.sizeScale,
@@ -127,9 +135,17 @@ export function sanitize(raw: unknown): Settings {
     alwaysOnTop: bool(input.alwaysOnTop, d.alwaysOnTop),
     background: pick(
       input.background,
-      ["gradient", "albumBlur", "transparent"] as const,
+      ["gradient", "albumBlur", "custom", "transparent"] as const,
       d.background,
     ),
+    customBackground:
+      typeof input.customBackground === "string" &&
+      input.customBackground.length > 0 &&
+      input.customBackground.length <= 255 &&
+      !/[\\/:]/.test(input.customBackground)
+        ? input.customBackground
+        : null,
+    customDim: Number.isFinite(dim) ? Math.min(CUSTOM_DIM_MAX, Math.max(0, dim)) : d.customDim,
     autoHide: bool(input.autoHide, d.autoHide),
     keepAwake: bool(input.keepAwake, d.keepAwake),
     matchDisplay: bool(input.matchDisplay, d.matchDisplay),

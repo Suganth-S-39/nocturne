@@ -47,6 +47,25 @@ describe("sanitize", () => {
     expect(recent.recentColors).toEqual(["#AAAAAA", "#BBBBBB"]);
   });
 
+  it("reads your own background, refusing paths and clamping the darkening", () => {
+    const ok = sanitize({
+      background: "custom",
+      customBackground: "night sky.jpg",
+      customDim: 0.6,
+    });
+    expect(ok).toMatchObject({
+      background: "custom",
+      customBackground: "night sky.jpg",
+      customDim: 0.6,
+    });
+    expect(sanitize({ customBackground: "../secrets.png" }).customBackground).toBeNull();
+    expect(sanitize({ customBackground: "C:\\pics\\a.png" }).customBackground).toBeNull();
+    expect(sanitize({ customBackground: "pics\\a.png" }).customBackground).toBeNull();
+    expect(sanitize({ customDim: 3 }).customDim).toBe(0.85);
+    expect(sanitize({ customDim: -1 }).customDim).toBe(0);
+    expect(sanitize({ customDim: "dark" }).customDim).toBe(0.4);
+  });
+
   it("reads the Phase 6 window settings", () => {
     const settings = sanitize({
       mode: "overlay",

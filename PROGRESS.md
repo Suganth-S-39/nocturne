@@ -277,9 +277,20 @@ Phase plan from PROMPT.md §14. Each phase stops for review.
 Browser tabs aren't supported (D-016), and the probe showed the YouTube Music
 app's timeline is accurate without help.
 
+## Your own backgrounds (your request, before Phase 9) — ✅ built, awaiting your review
+
+- [x] Screen ▸ Background ▸ Your own: pictures and looping videos behind the
+      lyrics, with a Darken slider (D-076)
+- [x] Added with Windows' file picker or by dropping them on the window;
+      Nocturne keeps its own copy; × removes it
+- [x] Videos pause while Nocturne can't be seen, and with reduced motion
+- [x] Checked live with a test picture and video; Rust tests for the server
+- Not yet tried by you: the file picker and dropping files on the window
+
 ## Phase 9 · Polish and ship
 
-- [ ] Strict CSP (DECISIONS D-009)
+- [ ] Strict CSP (DECISIONS D-009), allowing `http://background.localhost`
+      for your own backgrounds (D-076)
 - [ ] Original app icon (replace the template's Tauri icons)
 - [ ] NSIS installer with the WebView2 bootstrapper, README with GIFs,
       architecture diagram, attributions, LICENSE

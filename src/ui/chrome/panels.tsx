@@ -12,6 +12,7 @@ import { ColorPicker } from "./ColorPicker";
 import { Row, Segmented, Switch } from "./controls";
 import { CheckIcon } from "./icons";
 import { Shortcuts } from "./Shortcuts";
+import { YourBackgrounds } from "./YourBackgrounds";
 
 const OFFSET_LIMIT_MS = 2_000;
 
@@ -138,6 +139,7 @@ export function ScreenPanel() {
           choices={[
             { value: "gradient", label: "Gradient" },
             { value: "albumBlur", label: "Album art", hint: "The cover of the song, blurred" },
+            { value: "custom", label: "Your own", hint: "Your pictures and videos" },
             {
               value: "transparent",
               label: "Clear",
@@ -146,6 +148,7 @@ export function ScreenPanel() {
             },
           ]}
         />
+        {settings.background === "custom" && <YourBackgrounds />}
       </div>
       <div className="panel-divider" />
       <Row label="Always on top">

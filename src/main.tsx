@@ -11,6 +11,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
+import { backgroundLibrary } from "./backgrounds/library";
 import { connectPlaybackClock } from "./engine/playback";
 import { lyricsStore } from "./lyrics/lyricsStore";
 import { mediaStore } from "./media/mediaStore";
@@ -34,6 +35,7 @@ if (floating) document.documentElement.classList.add("is-overlay");
 connectPlaybackClock();
 void mediaStore.start();
 void lyricsStore.start();
+void backgroundLibrary.start();
 if (!floating) {
   void autoSync.start();
   if (import.meta.env.DEV) void import("./dev/perfLog").then((perf) => perf.startPerfLog());

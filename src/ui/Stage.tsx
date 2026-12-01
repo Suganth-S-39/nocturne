@@ -5,6 +5,7 @@
 // captions: a hint while nothing plays, and a tag when the lyrics have no
 // timing of their own.
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { backgroundLibrary, backgroundUrl } from "../backgrounds/library";
 import { DEFAULT_LOOK } from "../engine/background/Background";
 import { Director, livePosition } from "../engine/director";
 import { setMatchDisplay } from "../engine/frameLoop";
@@ -86,6 +87,13 @@ export function Stage({ floating = false }: { floating?: boolean }) {
           ? { url: cover.artDataUrl, dim: cover.artDim }
           : null,
       );
+      // "Your own" background, once one is chosen (the gradient until then).
+      const own =
+        settings.background === "custom" ? backgroundLibrary.find(settings.customBackground) : null;
+      director.setCustomBackground(
+        own ? { url: backgroundUrl(own.name), video: own.kind === "video" } : null,
+        settings.customDim,
+      );
       director.setLook({ bottomFade: gallery ? GALLERY_BOTTOM_FADE : DEFAULT_LOOK.bottomFade });
 
       const override = stageOverride.get();
@@ -129,7 +137,13 @@ export function Stage({ floating = false }: { floating?: boolean }) {
       stageOverride.subscribe(apply),
       settingsStore.subscribe(apply),
       uiStore.subscribe(apply),
+      backgroundLibrary.subscribe(apply),
     ];
+    director.onCustomError = () =>
+      lyricsStore.showNotice(
+        "This background can't be shown here. Videos play as MP4 (H.264) or WebM; pictures as JPG, PNG, WebP, GIF or AVIF.",
+        true,
+      );
     motion.addEventListener("change", apply);
     return () => {
       for (const stop of stops) stop();

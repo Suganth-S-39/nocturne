@@ -17,10 +17,14 @@
 //!   icon, global hotkeys, starting with Windows, one copy at a time, and
 //!   pausing while the main window is covered (Phase 6).
 //!
+//! - `backgrounds` keeps your own images and videos for the background and
+//!   serves them to the windows (`http://background.localhost/`).
+//!
 //! Modules (PROMPT.md §3): `media`, `art`, `lyrics`, `audio`, `shell`.
 
 pub mod art;
 pub mod audio;
+pub mod backgrounds;
 pub mod lyrics;
 pub mod media;
 pub mod power;
@@ -53,6 +57,14 @@ pub fn run() {
                 .with_handler(shell::hotkeys::on_shortcut)
                 .build(),
         )
+        // Your own backgrounds, served off the window's thread (videos in pieces).
+        .register_asynchronous_uri_scheme_protocol(backgrounds::SCHEME, |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                let library = app.state::<backgrounds::Library>();
+                responder.respond(backgrounds::respond(&library, &request));
+            });
+        })
         .setup(|app| {
             let lyrics = LyricsHandle::start(app.handle().clone())?;
             let on_track = {
@@ -69,6 +81,7 @@ pub fn run() {
 
             // The saved mode decides which window shows first.
             let data = app.path().data_dir()?.join(&app.package_info().name);
+            app.manage(backgrounds::Library::new(data.join("backgrounds")));
             let saved = shell::saved_state(&data.join("settings.json"));
             let floating = saved.mode == shell::Mode::Overlay;
             app.manage(shell::Shell::new(saved));
@@ -87,8 +100,18 @@ pub fn run() {
                     .state::<window_state::Tracker>()
                     .observe(&observed, event);
                 match event {
+                    // Images and videos become backgrounds; the rest goes to lyrics (.lrc).
                     WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
-                        drop_target.import_files(paths);
+                        let (media, rest): (Vec<_>, Vec<_>) = paths
+                            .iter()
+                            .cloned()
+                            .partition(|path| backgrounds::kind_of(path).is_some());
+                        if !media.is_empty() {
+                            backgrounds::add_dropped(&handle, media);
+                        }
+                        if !rest.is_empty() {
+                            drop_target.import_files(&rest);
+                        }
                     }
                     // The close button hides to the tray, unless you've said otherwise.
                     WindowEvent::CloseRequested { api, .. }
@@ -130,6 +153,9 @@ pub fn run() {
             shell::window_fullscreen,
             shell::hotkeys::hotkeys_set,
             shell::overlay::overlay_strip,
+            backgrounds::backgrounds_list,
+            backgrounds::backgrounds_add,
+            backgrounds::backgrounds_remove,
             dev_log,
         ])
         .run(tauri::generate_context!())

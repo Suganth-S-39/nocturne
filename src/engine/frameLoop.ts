@@ -60,6 +60,20 @@ export function setSuspended(value: boolean): void {
     lastRefresh = null;
     handle = requestAnimationFrame(loop);
   }
+  for (const listener of suspendListeners) listener(suspended);
+}
+
+const suspendListeners = new Set<(suspended: boolean) => void>();
+
+/** Whether frames are stopped because the window can't be seen. */
+export function isSuspended(): boolean {
+  return suspended;
+}
+
+/** Hears when frames stop or restart for that reason (a background video pauses too). */
+export function onSuspendChange(listener: (suspended: boolean) => void): () => void {
+  suspendListeners.add(listener);
+  return () => suspendListeners.delete(listener);
 }
 
 function loop(now: number): void {
