@@ -156,7 +156,7 @@ floating window was on each monitor).
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph win["Windows"]
     gsmtc["Media controls<br/>Spotify, YouTube Music"]
     loopback["Audio loopback"]
